@@ -14,4 +14,7 @@ public interface IKunuzDbContext
 
     /// <summary>True only when the save failed because another order already uses the same idempotency key.</summary>
     bool IsDuplicateIdempotencyKey(DbUpdateException exception);
+
+    /// <summary>True when a referenced row vanished, or a deleted one is still referenced.</summary>
+    bool IsForeignKeyViolation(DbUpdateException exception);
 }

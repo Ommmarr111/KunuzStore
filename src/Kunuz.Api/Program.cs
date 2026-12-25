@@ -5,7 +5,6 @@ using System.Text.Unicode;
 using Kunuz.Api.Common;
 using Kunuz.Application;
 using Kunuz.Infrastructure;
-using Microsoft.AspNetCore.Mvc;
 using Scalar.AspNetCore;
 using Serilog;
 using Serilog.Formatting.Compact;
@@ -26,7 +25,7 @@ if (string.IsNullOrWhiteSpace(connectionString))
         + "ConnectionStrings__DefaultConnection environment variable.");
 
 builder.Services.AddApplication();
-builder.Services.AddInfrastructure(connectionString);
+builder.Services.AddInfrastructure(connectionString, builder.Configuration);
 
 builder.Services.AddControllers()
     .AddJsonOptions(options =>
@@ -40,10 +39,10 @@ builder.Services.AddControllers()
     {
         // Status-only results get their body from UseStatusCodePages, not ProblemDetails.
         options.SuppressMapClientErrors = true;
-        options.InvalidModelStateResponseFactory = _ => new BadRequestObjectResult(
-            ApiResponse.Fail("VALIDATION_ERROR", "The request is malformed or has missing or invalid fields."));
+        options.InvalidModelStateResponseFactory = InvalidRequests.ToResponse;
     });
 
+builder.Services.AddKunuzAuthentication();
 builder.Services.AddKunuzRateLimiting(builder.Configuration);
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddProblemDetails();
@@ -67,6 +66,8 @@ else
 }
 
 app.UseRateLimiter();
+app.UseAuthentication();
+app.UseAuthorization();
 app.MapControllers();
 
 app.Run();

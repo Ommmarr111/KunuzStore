@@ -1,7 +1,11 @@
+using System.Net.Http.Headers;
+using Kunuz.Application.Common.Interfaces;
 using Kunuz.Domain.Entities;
+using Kunuz.Infrastructure.Auth;
 using Kunuz.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Testcontainers.MsSql;
@@ -11,21 +15,42 @@ namespace Kunuz.Tests.Integration;
 /// <summary>The real API against a throwaway SQL Server 2022, built with the real migrations.</summary>
 public sealed class ApiFixture : IAsyncLifetime
 {
+    public const string AdminUsername = "owner";
+    public const string AdminPassword = "correct horse battery";
+
     private readonly MsSqlContainer _sql = new MsSqlBuilder("mcr.microsoft.com/mssql/server:2022-latest").Build();
 
+    public string ConnectionString => _sql.GetConnectionString();
     public WebApplicationFactory<Program> Api { get; private set; } = default!;
 
     public async Task InitializeAsync()
     {
         await _sql.StartAsync();
-        Api = CreateApi(_sql.GetConnectionString(), ordersPerMinute: 1000);
-        await UseDbAsync(db => db.Database.MigrateAsync());
+
+        // The admin is seeded while the API starts, so the tables must exist first.
+        await using (var db = new KunuzDbContext(
+            new DbContextOptionsBuilder<KunuzDbContext>().UseSqlServer(ConnectionString).Options))
+            await db.Database.MigrateAsync();
+
+        Api = CreateApi(ConnectionString,
+            ("RateLimiting:OrdersPerMinute", "1000"), ("RateLimiting:LoginsPer15Minutes", "1000"),
+            ("ADMIN_USERNAME", AdminUsername), ("ADMIN_PASSWORD", AdminPassword));
     }
 
-    public static WebApplicationFactory<Program> CreateApi(string connectionString, int ordersPerMinute = 5)
+    public static WebApplicationFactory<Program> CreateApi(
+        string connectionString, params (string Key, string Value)[] settings)
         => new WebApplicationFactory<Program>().WithWebHostBuilder(host =>
-            host.UseSetting("ConnectionStrings:DefaultConnection", connectionString)
-                .UseSetting("RateLimiting:OrdersPerMinute", ordersPerMinute.ToString()));
+        {
+            // Not Development: that would load the developer's own User Secrets into the tests.
+            host.UseEnvironment("Testing");
+            host.UseSetting("ConnectionStrings:DefaultConnection", connectionString);
+            host.UseSetting("JWT_SECRET", "test-secret-that-is-at-least-32-bytes");
+            foreach (var key in new[] { "ADMIN_USERNAME", "ADMIN_PASSWORD", "CLOUDINARY_CLOUD_NAME" })
+                host.UseSetting(key, "");
+            foreach (var (key, value) in settings) host.UseSetting(key, value);
+
+            host.ConfigureTestServices(services => services.AddSingleton<IStorageService, FakeStorageService>());
+        });
 
     public async Task<Category> AddCategoryAsync(string name = "سجاد", Guid? parentId = null)
     {
@@ -47,6 +72,31 @@ public sealed class ApiFixture : IAsyncLifetime
     {
         await Api.DisposeAsync();
         await _sql.DisposeAsync();
+    }
+}
+
+internal static class ApiExtensions
+{
+    public static HttpClient CreateAdminClient(this WebApplicationFactory<Program> api)
+    {
+        var client = api.CreateClient();
+        using var scope = api.Services.CreateScope();
+        var token = scope.ServiceProvider.GetRequiredService<AdminAuthService>().IssueToken(AdminUser.Create("test", "x"));
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token.Token);
+        return client;
+    }
+}
+
+internal sealed class FakeStorageService : IStorageService
+{
+    public List<byte[]> Uploads { get; } = [];
+
+    public async Task<string> UploadImageAsync(Stream content, CancellationToken ct)
+    {
+        using var copy = new MemoryStream();
+        await content.CopyToAsync(copy, ct);
+        Uploads.Add(copy.ToArray());
+        return $"https://images.example.com/{Uploads.Count}";
     }
 }
 

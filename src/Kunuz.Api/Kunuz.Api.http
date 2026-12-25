@@ -17,3 +17,17 @@ Idempotency-Key: {{$guid}}
   "customer": { "name": "أحمد محمد", "phone": "01012345678", "governorate": "القاهرة", "address": "شارع التحرير", "notes": null },
   "items": [{ "productId": "00000000-0000-0000-0000-000000000000", "qty": 1, "variantChoice": null }]
 }
+
+###
+# @name login
+POST {{host}}/admin/login
+Content-Type: application/json
+
+{ "username": "", "password": "" }
+
+###
+PATCH {{host}}/admin/products/00000000-0000-0000-0000-000000000000
+Authorization: Bearer {{login.response.body.$.data.token}}
+Content-Type: application/json
+
+{ "price": 1500, "oldPrice": null }

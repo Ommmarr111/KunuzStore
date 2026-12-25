@@ -31,6 +31,9 @@ public sealed class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logge
     {
         NotFoundException e => (StatusCodes.Status404NotFound, ApiResponse.Fail("NOT_FOUND", e.Message)),
         ConflictException e => (StatusCodes.Status409Conflict, ApiResponse.Fail(e.Code, e.Message)),
+        FileTooLargeException e => (StatusCodes.Status413PayloadTooLarge, ApiResponse.Fail("PAYLOAD_TOO_LARGE", e.Message)),
+        StorageUnavailableException => (StatusCodes.Status503ServiceUnavailable,
+            ApiResponse.Fail("STORAGE_UNAVAILABLE", "Image uploads are unavailable right now. Please try again later.")),
         InvalidStatusTransitionException e => (StatusCodes.Status409Conflict, ApiResponse.Fail(e.Code, e.Message)),
         DomainException e => (StatusCodes.Status400BadRequest, ApiResponse.Fail(e.Code, e.Message)),
         ValidationException e => (StatusCodes.Status400BadRequest,

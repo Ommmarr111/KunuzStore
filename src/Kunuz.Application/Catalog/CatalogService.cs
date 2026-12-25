@@ -18,10 +18,12 @@ public sealed class CatalogService(IKunuzDbContext db)
     {
         var query = db.Products.AsNoTracking();
 
-        // A parent category also shows what is filed under its subcategories.
+        // A parent category also shows what is filed under its subcategories, at any depth.
         if (filter.CategoryId is { } categoryId)
-            query = query.Where(p => p.CategoryId == categoryId
-                || db.Categories.Any(c => c.Id == p.CategoryId && c.ParentCategoryId == categoryId));
+        {
+            var categoryIds = await CategoryTree.SelfAndDescendantsAsync(db, categoryId, ct);
+            query = query.Where(p => p.CategoryId != null && categoryIds.Contains(p.CategoryId.Value));
+        }
 
         if (filter.Featured is { } featured)
             query = query.Where(p => p.Featured == featured);

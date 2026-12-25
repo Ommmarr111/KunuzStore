@@ -20,6 +20,11 @@ public class KunuzDbContext(DbContextOptions<KunuzDbContext> options) : DbContex
         => exception.InnerException is SqlException { Number: 2601 or 2627 } sql
             && sql.Message.Contains(IdempotencyKeyIndex, StringComparison.Ordinal);
 
+    // 547: a FOREIGN KEY or CHECK constraint; only the former names an FK_ constraint.
+    public bool IsForeignKeyViolation(DbUpdateException exception)
+        => exception.InnerException is SqlException { Number: 547 } sql
+            && sql.Message.Contains("\"FK_", StringComparison.Ordinal);
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasSequence<int>(OrderNumbersSequence).StartsAt(1001);
