@@ -5,6 +5,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\KunuzStore.Domain\KunuzStore.Domain.csproj" />
   </ItemGroup>
 
   <ItemGroup>
