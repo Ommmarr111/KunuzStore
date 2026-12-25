@@ -13,6 +13,7 @@ public static class DependencyInjection
     public static IServiceCollection AddApplication(this IServiceCollection services)
     {
         services.TryAddSingleton(TimeProvider.System);
+        services.AddSingleton<CatalogCache>();
         services.AddScoped<CatalogService>();
         services.AddScoped<OrderService>();
         services.AddScoped<AdminCategoryService>();

@@ -5,15 +5,27 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Kunuz.Application.Catalog;
 
-public sealed class CatalogService(IKunuzDbContext db)
+public sealed class CatalogService(IKunuzDbContext db, CatalogCache cache)
 {
-    public async Task<IReadOnlyList<CategoryDto>> ListCategoriesAsync(CancellationToken ct)
-        => await db.Categories.AsNoTracking()
+    public Task<IReadOnlyList<CategoryDto>> ListCategoriesAsync(CancellationToken ct)
+        => cache.GetOrCreateAsync<IReadOnlyList<CategoryDto>>("categories", async () => await db.Categories.AsNoTracking()
             .OrderBy(c => c.Name).ThenBy(c => c.Id)
             .Select(c => new CategoryDto(c.Id, c.Name, c.Icon, c.Color, c.ParentCategoryId))
-            .ToListAsync(ct);
+            .ToListAsync(ct));
 
-    public async Task<PagedResult<ProductDto>> ListProductsAsync(
+    public Task<PagedResult<ProductDto>> ListProductsAsync(ProductFilter filter, PageRequest page, CancellationToken ct)
+        // Search text is too varied to be worth caching.
+        => string.IsNullOrWhiteSpace(filter.Search)
+            ? cache.GetOrCreateAsync($"products:{filter.CategoryId}:{filter.Featured}:{page.Page}:{page.Limit}",
+                () => QueryProductsAsync(filter, page, ct))
+            : QueryProductsAsync(filter, page, ct);
+
+    public async Task<ProductDto> GetProductAsync(Guid id, CancellationToken ct)
+        => await db.Products.AsNoTracking().SingleOrDefaultAsync(p => p.Id == id, ct) is { } product
+            ? ProductDto.From(product)
+            : throw new NotFoundException("Product was not found.");
+
+    private async Task<PagedResult<ProductDto>> QueryProductsAsync(
         ProductFilter filter, PageRequest page, CancellationToken ct)
     {
         var query = db.Products.AsNoTracking();
@@ -42,9 +54,4 @@ public sealed class CatalogService(IKunuzDbContext db)
 
         return new PagedResult<ProductDto>([.. products.Select(ProductDto.From)], total, page.Page, page.Limit);
     }
-
-    public async Task<ProductDto> GetProductAsync(Guid id, CancellationToken ct)
-        => await db.Products.AsNoTracking().SingleOrDefaultAsync(p => p.Id == id, ct) is { } product
-            ? ProductDto.From(product)
-            : throw new NotFoundException("Product was not found.");
 }

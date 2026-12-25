@@ -11,6 +11,12 @@ using Serilog.Formatting.Compact;
 
 var builder = WebApplication.CreateBuilder(args);
 
+builder.WebHost.ConfigureKestrel(kestrel =>
+{
+    kestrel.AddServerHeader = false;
+    kestrel.Limits.MaxRequestBodySize = 1024 * 1024;   // plenty for JSON; the upload route sets its own limit
+});
+
 builder.Services.AddSerilog((_, logger) =>
 {
     logger.ReadFrom.Configuration(builder.Configuration).Enrich.FromLogContext();
@@ -43,6 +49,7 @@ builder.Services.AddControllers()
     });
 
 builder.Services.AddKunuzAuthentication();
+builder.Services.AddKunuzCors(builder.Configuration, builder.Environment);
 builder.Services.AddKunuzRateLimiting(builder.Configuration);
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddProblemDetails();
@@ -50,6 +57,8 @@ builder.Services.AddOpenApi();
 
 var app = builder.Build();
 
+app.UseTrustedProxies();   // first, so everything below sees the real client address and scheme
+app.UseSecurityHeaders();
 app.UseSerilogRequestLogging();
 app.UseExceptionHandler();
 app.UseStatusCodePages(context => context.HttpContext.Response.WriteAsJsonAsync(
@@ -62,9 +71,11 @@ if (app.Environment.IsDevelopment())
 }
 else
 {
+    app.UseHsts();
     app.UseHttpsRedirection();
 }
 
+app.UseCors();   // before the limiter and auth, so the browser can read their 429 and 401 responses
 app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();

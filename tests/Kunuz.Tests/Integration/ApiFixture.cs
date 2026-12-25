@@ -17,6 +17,7 @@ namespace Kunuz.Tests.Integration;
 /// <summary>The real API against a throwaway SQL Server 2022, built with the real migrations.</summary>
 public sealed class ApiFixture : IAsyncLifetime
 {
+    public const string AllowedOrigin = "https://kunuz.example";
     public const string AdminUsername = "owner";
     public const string AdminPassword = "correct horse battery";
 
@@ -52,6 +53,7 @@ public sealed class ApiFixture : IAsyncLifetime
             host.UseEnvironment("Testing");
             host.UseSetting("ConnectionStrings:DefaultConnection", connectionString);
             host.UseSetting("JWT_SECRET", "test-secret-that-is-at-least-32-bytes");
+            host.UseSetting("ALLOWED_ORIGIN", AllowedOrigin);
             foreach (var key in new[] { "ADMIN_USERNAME", "ADMIN_PASSWORD", "CLOUDINARY_CLOUD_NAME", "TELEGRAM_BOT_TOKEN" })
                 host.UseSetting(key, "");
             foreach (var (key, value) in settings) host.UseSetting(key, value);
