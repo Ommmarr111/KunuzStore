@@ -31,3 +31,18 @@ Authorization: Bearer {{login.response.body.$.data.token}}
 Content-Type: application/json
 
 { "price": 1500, "oldPrice": null }
+
+###
+GET {{host}}/admin/orders?status=new&from=2026-12-01&to=2026-12-31
+Authorization: Bearer {{login.response.body.$.data.token}}
+
+###
+PATCH {{host}}/admin/orders/KZ-1001/status
+Authorization: Bearer {{login.response.body.$.data.token}}
+Content-Type: application/json
+
+{ "status": "confirmed" }
+
+###
+GET {{host}}/admin/stats
+Authorization: Bearer {{login.response.body.$.data.token}}

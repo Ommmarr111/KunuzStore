@@ -17,6 +17,7 @@ public static class DependencyInjection
         services.AddScoped<OrderService>();
         services.AddScoped<AdminCategoryService>();
         services.AddScoped<AdminProductService>();
+        services.AddScoped<AdminOrderService>();
         services.AddScoped<ImageUploadService>();
         return services.AddValidatorsFromAssembly(typeof(DependencyInjection).Assembly);
     }

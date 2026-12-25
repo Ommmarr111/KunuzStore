@@ -7,7 +7,8 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Kunuz.Application.Orders;
 
-public sealed class OrderService(IKunuzDbContext db, IValidator<CreateOrderRequest> validator, TimeProvider clock)
+public sealed class OrderService(IKunuzDbContext db, IValidator<CreateOrderRequest> validator, TimeProvider clock,
+    IOrderNotifier notifier)
 {
     public async Task<CreateOrderResult> CreateAsync(
         CreateOrderRequest request, string? idempotencyKey, CancellationToken ct)
@@ -35,7 +36,10 @@ public sealed class OrderService(IKunuzDbContext db, IValidator<CreateOrderReque
             throw;
         }
 
-        return new CreateOrderResult(OrderDto.From(order), Replayed: false);
+        // Only reached when this request created the order; replays return above.
+        var created = OrderDto.From(order);
+        notifier.OrderCreated(created);
+        return new CreateOrderResult(created, Replayed: false);
     }
 
     private async Task<List<OrderItem>> BuildItemsAsync(IReadOnlyList<OrderItemRequest?> lines, CancellationToken ct)

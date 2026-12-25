@@ -75,7 +75,7 @@ public partial class Order
     {
         if (!AllowedTransitions[Status].Contains(next))
             throw new InvalidStatusTransitionException(
-                $"An order cannot move from '{Status.ToString().ToLowerInvariant()}' to '{next.ToString().ToLowerInvariant()}'.");
+                $"An order cannot move from '{OrderStatusKey.ToKey(Status)}' to '{OrderStatusKey.ToKey(next)}'.");
         Status = next;
     }
 

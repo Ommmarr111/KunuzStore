@@ -1,5 +1,7 @@
+using System.Collections.Concurrent;
 using System.Net.Http.Headers;
 using Kunuz.Application.Common.Interfaces;
+using Kunuz.Application.Orders;
 using Kunuz.Domain.Entities;
 using Kunuz.Infrastructure.Auth;
 using Kunuz.Infrastructure.Persistence;
@@ -28,13 +30,18 @@ public sealed class ApiFixture : IAsyncLifetime
         await _sql.StartAsync();
 
         // The admin is seeded while the API starts, so the tables must exist first.
-        await using (var db = new KunuzDbContext(
-            new DbContextOptionsBuilder<KunuzDbContext>().UseSqlServer(ConnectionString).Options))
-            await db.Database.MigrateAsync();
+        await MigrateAsync(ConnectionString);
 
         Api = CreateApi(ConnectionString,
             ("RateLimiting:OrdersPerMinute", "1000"), ("RateLimiting:LoginsPer15Minutes", "1000"),
             ("ADMIN_USERNAME", AdminUsername), ("ADMIN_PASSWORD", AdminPassword));
+    }
+
+    public static async Task MigrateAsync(string connectionString)
+    {
+        await using var db = new KunuzDbContext(
+            new DbContextOptionsBuilder<KunuzDbContext>().UseSqlServer(connectionString).Options);
+        await db.Database.MigrateAsync();
     }
 
     public static WebApplicationFactory<Program> CreateApi(
@@ -45,11 +52,13 @@ public sealed class ApiFixture : IAsyncLifetime
             host.UseEnvironment("Testing");
             host.UseSetting("ConnectionStrings:DefaultConnection", connectionString);
             host.UseSetting("JWT_SECRET", "test-secret-that-is-at-least-32-bytes");
-            foreach (var key in new[] { "ADMIN_USERNAME", "ADMIN_PASSWORD", "CLOUDINARY_CLOUD_NAME" })
+            foreach (var key in new[] { "ADMIN_USERNAME", "ADMIN_PASSWORD", "CLOUDINARY_CLOUD_NAME", "TELEGRAM_BOT_TOKEN" })
                 host.UseSetting(key, "");
             foreach (var (key, value) in settings) host.UseSetting(key, value);
 
-            host.ConfigureTestServices(services => services.AddSingleton<IStorageService, FakeStorageService>());
+            host.ConfigureTestServices(services => services
+                .AddSingleton<IStorageService, FakeStorageService>()
+                .AddSingleton<IOrderNotifier, SpyOrderNotifier>());
         });
 
     public async Task<Category> AddCategoryAsync(string name = "سجاد", Guid? parentId = null)
@@ -98,6 +107,12 @@ internal sealed class FakeStorageService : IStorageService
         Uploads.Add(copy.ToArray());
         return $"https://images.example.com/{Uploads.Count}";
     }
+}
+
+internal sealed class SpyOrderNotifier : IOrderNotifier
+{
+    public ConcurrentQueue<OrderDto> Orders { get; } = [];
+    public void OrderCreated(OrderDto order) => Orders.Enqueue(order);
 }
 
 /// <summary>Shares one container across all integration tests; SQL Server needs about 2 GB of memory.</summary>

@@ -15,7 +15,7 @@ internal static class TestData
 
     public static Order Order(string phone, params OrderItem[] items) => Order(phone, null, items);
 
-    public static Order Order(string phone, string? idempotencyKey, OrderItem[] items)
+    public static Order Order(string phone, string? idempotencyKey, OrderItem[] items, DateTime? createdAt = null)
         => Kunuz.Domain.Entities.Order.Create("أحمد محمد", phone, "القاهرة", "شارع التحرير", null, items,
-            idempotencyKey, DateTime.UtcNow);
+            idempotencyKey, createdAt ?? DateTime.UtcNow);
 }

@@ -1,5 +1,6 @@
 using Kunuz.Application.Common.Interfaces;
 using Kunuz.Infrastructure.Auth;
+using Kunuz.Infrastructure.Notifications;
 using Kunuz.Infrastructure.Persistence;
 using Kunuz.Infrastructure.Storage;
 using Microsoft.EntityFrameworkCore;
@@ -31,6 +32,10 @@ public static class DependencyInjection
         services.AddHostedService<AdminSeeder>();
 
         services.AddSingleton<IStorageService, CloudinaryStorageService>();
+
+        services.AddSingleton<TelegramOrderNotifier>();
+        services.AddSingleton<IOrderNotifier>(sp => sp.GetRequiredService<TelegramOrderNotifier>());
+        services.AddHostedService(sp => sp.GetRequiredService<TelegramOrderNotifier>());
 
         return services;
     }
