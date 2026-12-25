@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Kunuz.Api/Kunuz.Api.csproj" />
+    <Project Path="src/Kunuz.Application/Kunuz.Application.csproj" />
+    <Project Path="src/Kunuz.Domain/Kunuz.Domain.csproj" />
+    <Project Path="src/Kunuz.Infrastructure/Kunuz.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Kunuz.Tests/Kunuz.Tests.csproj" />
+  </Folder>
+</Solution>
