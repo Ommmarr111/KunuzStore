@@ -23,6 +23,7 @@ public class Product
     public bool Featured { get; private set; }
     public bool InStock { get; private set; }
     public bool IsDeleted { get; private set; }
+    public DateTime CreatedAt { get; private set; }
     public byte[] RowVersion { get; private set; } = default!;
 
     public IReadOnlyList<string> Images => _images;
@@ -32,9 +33,9 @@ public class Product
 
     public static Product Create(Guid categoryId, string name, string? description, decimal price,
         decimal? oldPrice, bool featured, bool inStock,
-        IEnumerable<string> images, IEnumerable<ProductVariant> variants)
+        IEnumerable<string> images, IEnumerable<ProductVariant> variants, DateTime createdAtUtc)
     {
-        var product = new Product();
+        var product = new Product { CreatedAt = createdAtUtc };
         product.MoveToCategory(categoryId);
         product.UpdateDetails(name, description);
         product.ChangePrice(price, oldPrice);

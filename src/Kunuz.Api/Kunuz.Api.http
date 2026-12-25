@@ -1,3 +1,19 @@
-@host = http://localhost:5113
+@host = http://localhost:5113/api/v1
 
-GET {{host}}/api/v1/health
+GET {{host}}/health
+
+###
+GET {{host}}/categories
+
+###
+GET {{host}}/products?featured=true&page=1&limit=20
+
+###
+POST {{host}}/orders
+Content-Type: application/json
+Idempotency-Key: {{$guid}}
+
+{
+  "customer": { "name": "أحمد محمد", "phone": "01012345678", "governorate": "القاهرة", "address": "شارع التحرير", "notes": null },
+  "items": [{ "productId": "00000000-0000-0000-0000-000000000000", "qty": 1, "variantChoice": null }]
+}

@@ -19,6 +19,7 @@ public class ProductConfiguration : IEntityTypeConfiguration<Product>
         b.Property(p => p.Price).HasPrecision(18, 2);
         b.Property(p => p.OldPrice).HasPrecision(18, 2);
         b.Property(p => p.RowVersion).IsRowVersion();
+        b.Property(p => p.CreatedAt).IsUtc().HasDefaultValueSql("SYSUTCDATETIME()");
 
         // Stored as JSON in nvarchar(max); always loaded and replaced together with the product.
         b.PrimitiveCollection(p => p.Images);
@@ -30,6 +31,7 @@ public class ProductConfiguration : IEntityTypeConfiguration<Product>
 
         b.HasQueryFilter(p => !p.IsDeleted);   // soft delete
         b.HasIndex(p => p.Featured);
+        b.HasIndex(p => new { p.CreatedAt, p.Id }).IsDescending(true, false);   // storefront order: newest first
 
         // Restrict: مينفعش تمسح قسم لسه فيه منتجات
         b.HasOne<Category>().WithMany()

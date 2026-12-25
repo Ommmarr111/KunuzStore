@@ -1,5 +1,7 @@
+using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Text.Unicode;
 using Kunuz.Api.Common;
 using Kunuz.Application;
 using Kunuz.Infrastructure;
@@ -27,8 +29,13 @@ builder.Services.AddApplication();
 builder.Services.AddInfrastructure(connectionString);
 
 builder.Services.AddControllers()
-    .AddJsonOptions(options => options.JsonSerializerOptions.Converters.Add(
-        new JsonStringEnumConverter(JsonNamingPolicy.CamelCase, allowIntegerValues: false)))
+    .AddJsonOptions(options =>
+    {
+        // Send Arabic as plain UTF-8 instead of \uXXXX, which is three times the size.
+        options.JsonSerializerOptions.Encoder = JavaScriptEncoder.Create(UnicodeRanges.All);
+        options.JsonSerializerOptions.Converters.Add(
+            new JsonStringEnumConverter(JsonNamingPolicy.CamelCase, allowIntegerValues: false));
+    })
     .ConfigureApiBehaviorOptions(options =>
     {
         // Status-only results get their body from UseStatusCodePages, not ProblemDetails.
@@ -37,6 +44,7 @@ builder.Services.AddControllers()
             ApiResponse.Fail("VALIDATION_ERROR", "The request is malformed or has missing or invalid fields."));
     });
 
+builder.Services.AddKunuzRateLimiting(builder.Configuration);
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddProblemDetails();
 builder.Services.AddOpenApi();
@@ -58,6 +66,7 @@ else
     app.UseHttpsRedirection();
 }
 
+app.UseRateLimiter();
 app.MapControllers();
 
 app.Run();

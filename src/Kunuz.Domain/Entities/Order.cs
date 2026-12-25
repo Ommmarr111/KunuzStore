@@ -48,7 +48,7 @@ public partial class Order
         string? notes, IEnumerable<OrderItem> items, string? idempotencyKey, DateTime createdAtUtc)
     {
         customerPhone = customerPhone?.Trim() ?? string.Empty;
-        if (!EgyptianMobile().IsMatch(customerPhone))
+        if (!IsValidPhone(customerPhone))
             throw Guard.Invalid("customer.phone must be a valid Egyptian mobile number, e.g. 01012345678.");
 
         var order = new Order
@@ -68,6 +68,8 @@ public partial class Order
         order.Total = order._items.Sum(i => i.Price * i.Qty);
         return order;
     }
+
+    public static bool IsValidPhone(string? phone) => phone is not null && EgyptianMobile().IsMatch(phone);
 
     public void ChangeStatus(OrderStatus next)
     {

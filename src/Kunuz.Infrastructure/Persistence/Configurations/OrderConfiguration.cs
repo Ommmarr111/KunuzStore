@@ -25,13 +25,10 @@ public class OrderConfiguration : IEntityTypeConfiguration<Order>
             status => status.ToString().ToLowerInvariant(),
             value => Enum.Parse<OrderStatus>(value, true));
 
-        // datetime2 loses the kind; restore it so the API emits "...Z" and browsers convert correctly.
-        b.Property(o => o.CreatedAt).HasConversion(
-            value => value,
-            value => DateTime.SpecifyKind(value, DateTimeKind.Utc));
+        b.Property(o => o.CreatedAt).IsUtc();
 
         // Nullable, so EF makes this unique index filtered (IS NOT NULL).
-        b.HasIndex(o => o.IdempotencyKey).IsUnique();
+        b.HasIndex(o => o.IdempotencyKey).IsUnique().HasDatabaseName(KunuzDbContext.IdempotencyKeyIndex);
         b.HasIndex(o => new { o.Status, o.CreatedAt });
         b.HasIndex(o => o.CreatedAt);
 

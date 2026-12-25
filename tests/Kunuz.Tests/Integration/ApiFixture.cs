@@ -1,3 +1,4 @@
+using Kunuz.Domain.Entities;
 using Kunuz.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -17,13 +18,24 @@ public sealed class ApiFixture : IAsyncLifetime
     public async Task InitializeAsync()
     {
         await _sql.StartAsync();
-        Api = CreateApi(_sql.GetConnectionString());
+        Api = CreateApi(_sql.GetConnectionString(), ordersPerMinute: 1000);
         await UseDbAsync(db => db.Database.MigrateAsync());
     }
 
-    public static WebApplicationFactory<Program> CreateApi(string connectionString)
+    public static WebApplicationFactory<Program> CreateApi(string connectionString, int ordersPerMinute = 5)
         => new WebApplicationFactory<Program>().WithWebHostBuilder(host =>
-            host.UseSetting("ConnectionStrings:DefaultConnection", connectionString));
+            host.UseSetting("ConnectionStrings:DefaultConnection", connectionString)
+                .UseSetting("RateLimiting:OrdersPerMinute", ordersPerMinute.ToString()));
+
+    public async Task<Category> AddCategoryAsync(string name = "سجاد", Guid? parentId = null)
+    {
+        var category = Category.Create(name, "LayoutGrid", "#A6472E", parentId);
+        await UseDbAsync(db => { db.Categories.Add(category); return db.SaveChangesAsync(); });
+        return category;
+    }
+
+    public async Task AddProductsAsync(params Product[] products)
+        => await UseDbAsync(db => { db.Products.AddRange(products); return db.SaveChangesAsync(); });
 
     public async Task UseDbAsync(Func<KunuzDbContext, Task> action)
     {

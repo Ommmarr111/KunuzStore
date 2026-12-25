@@ -11,4 +11,7 @@ public interface IKunuzDbContext
     DbSet<AdminUser> AdminUsers { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>True only when the save failed because another order already uses the same idempotency key.</summary>
+    bool IsDuplicateIdempotencyKey(DbUpdateException exception);
 }
