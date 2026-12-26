@@ -1,0 +1,15 @@
+**/bin/
+**/obj/
+**/node_modules/
+**/.env
+**/.env.*
+.git/
+.github/
+.vs/
+.vscode/
+frontend/
+tests/
+*.md
+*.slnx
+Dockerfile
+docker-compose*.yml
