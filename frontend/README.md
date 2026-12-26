@@ -43,4 +43,4 @@ The API must list the site's exact origin in `ALLOWED_ORIGIN`. In Development it
 
 - The storefront downloads the whole catalogue (50 products per request) and filters it in the browser. That suits a few hundred products; beyond that, use the API's `search`, `categoryId` and `page` parameters instead.
 - The dashboard can rename categories, but setting an icon, colour or parent category is only possible through the API.
-- The cart is not saved: refreshing the page empties it.
+- The cart and its Idempotency-Key are persisted in localStorage across refreshes, and cleared after a successful order or cart reset.

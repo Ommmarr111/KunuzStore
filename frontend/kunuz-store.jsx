@@ -1,11 +1,10 @@
-import React, { useState, useEffect, useMemo, useRef, useCallback } from "react";
+import React, { createContext, useState, useEffect, useMemo, useRef, useCallback, useContext, useId } from "react";
 import {
   Gem, UtensilsCrossed, Zap, Sofa, LayoutGrid, BedDouble,
-  Search, ShoppingCart, MessageCircle, Phone, MapPin, Menu, X, Plus, Minus,
-  Trash2, Pencil, ChevronDown, ChevronLeft, ChevronRight, Star, Check,
-  Package, Settings, LogOut, Upload, Image as ImageIcon, ClipboardList,
-  TrendingUp, Wallet, Lock, ArrowLeft, Sparkles, Clock, Truck,
-  PackageCheck, XCircle, Tag, Building2, ShieldCheck, Info, PlusCircle
+  Search, ShoppingCart, ShoppingBag, MessageCircle, Phone, MapPin, Menu, X, Plus, Minus,
+  Trash2, Pencil, ChevronDown, ChevronLeft, Check, Copy, Sun, Moon,
+  Package, LogOut, Upload, ClipboardList, TrendingUp, Wallet, Lock, ArrowRight, Sparkles, Clock, Truck,
+  XCircle, ShieldCheck, Info, PlusCircle, PackageSearch
 } from "lucide-react";
 
 /* ---------------------------------------------------------------
@@ -160,122 +159,277 @@ const THEME = `
   @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700;800;900&family=Tajawal:wght@300;400;500;700&display=swap');
 
   .kz-root{
-    --bg: #F7F2E6;
+    color-scheme: light;
+    --bg: #F8F5EE;
     --surface: #FFFFFF;
-    --surface-2: #FBF8F0;
-    --ink: #241F1A;
-    --ink-soft: #6B5F4F;
+    --surface-2: #F6F1E6;
+    --input: #FFFFFF;
+    --ink: #211C17;
+    --ink-soft: #675C4E;
+    --line: #E9DFCB;
+    --input-line: #95876F;
     --primary: #1E4640;
-    --primary-dark: #12312C;
-    --primary-tint: #E8EFEC;
+    --primary-hover: #15332E;
+    --on-primary: #F9F5EC;
+    --primary-text: #1E4640;
+    --primary-tint: #E7EFEB;
     --gold: #B8863B;
-    --gold-light: #D9AE6C;
-    --gold-tint: #F3E8D2;
+    --gold-hover: #C99A52;
+    --on-gold: #1F1505;
+    --gold-text: #85591A;
+    --gold-tint: #F5EBD8;
     --rust: #A6472E;
-    --rust-tint: #F5E4DE;
-    --line: #E7DCC4;
-    --green: #1F8A4C;
-    --blue: #2563AE;
-    --purple: #6D4AAE;
+    --on-rust: #FFFFFF;
+    --rust-text: #A0412A;
+    --rust-tint: #F8E9E3;
+    --green: #1A6E3E;
+    --blue: #225A9E;
+    --purple: #6443A3;
+    --whatsapp: #1A7741;
+    --whatsapp-hover: #145E33;
+    --glow: rgba(184,134,59,.20);
+    --glow-2: rgba(30,70,64,.12);
+    --scrim: rgba(24,19,12,.45);
+    --shadow-sm: 0 1px 2px rgba(60,44,18,.05), 0 4px 14px rgba(60,44,18,.04);
+    --shadow-lg: 0 2px 6px rgba(60,44,18,.05), 0 20px 44px -12px rgba(60,44,18,.20);
     font-family: 'Tajawal', sans-serif;
     background: var(--bg);
     color: var(--ink);
     direction: rtl;
     min-height: 100vh;
   }
+  .kz-root[data-theme="dark"]{
+    color-scheme: dark;
+    --bg: #0E1110;
+    --surface: #151A18;
+    --surface-2: #1C2320;
+    --input: #1C2320;
+    --ink: #F4EFE6;
+    --ink-soft: #A39A8B;
+    --line: rgba(231,220,196,.12);
+    --input-line: #6F7A74;
+    --primary: #2B6A60;
+    --primary-hover: #327A6F;
+    --on-primary: #F9F5EC;
+    --primary-text: #86CBBD;
+    --primary-tint: #1A2B27;
+    --gold: #DFB46B;
+    --gold-hover: #EAC586;
+    --on-gold: #1F1505;
+    --gold-text: #DFB46B;
+    --gold-tint: #2A2418;
+    --rust: #B04E35;
+    --on-rust: #FFFFFF;
+    --rust-text: #F09B84;
+    --rust-tint: #2E1D18;
+    --green: #74CF9A;
+    --blue: #8FBCF2;
+    --purple: #C2AAF3;
+    --glow: rgba(223,180,107,.13);
+    --glow-2: rgba(43,106,96,.28);
+    --scrim: rgba(0,0,0,.62);
+    --shadow-sm: 0 1px 2px rgba(0,0,0,.30);
+    --shadow-lg: 0 20px 48px -12px rgba(0,0,0,.65);
+  }
+  html:has(.kz-root){ background: #F8F5EE; }
+  html:has(.kz-root[data-theme="dark"]){ background: #0E1110; }
+
   .kz-root *{ box-sizing: border-box; }
+  .kz-root button:not(:disabled), .kz-root select, .kz-root label:has(input[type="checkbox"]){ cursor: pointer; }
+  .kz-root, .kz-surface, .kz-card, .kz-input, .kz-chip, .kz-header, .kz-line{
+    transition: background-color .3s ease, border-color .3s ease, color .3s ease, box-shadow .3s ease, transform .3s ease;
+  }
   .kz-display{ font-family: 'Cairo', sans-serif; }
   .kz-surface{ background: var(--surface); }
+  .kz-surface-2{ background: var(--surface-2); }
   .kz-bg{ background: var(--bg); }
-  .kz-primary-bg{ background: var(--primary); }
-  .kz-primary-text{ color: var(--primary); }
-  .kz-gold-text{ color: var(--gold); }
-  .kz-gold-bg{ background: var(--gold); }
-  .kz-ink{ color: var(--ink); }
+  .kz-primary-bg{ background: var(--primary); color: var(--on-primary); }
+  .kz-primary-text{ color: var(--primary-text); }
+  .kz-gold-text{ color: var(--gold-text); }
+  .kz-gold-bg{ background: var(--gold); color: var(--on-gold); }
+  .kz-rust-text{ color: var(--rust-text); }
   .kz-soft{ color: var(--ink-soft); }
   .kz-line{ border-color: var(--line); }
+  .kz-link{ transition: color .2s ease; }
+  .kz-link:hover{ color: var(--primary-text); }
+  .kz-hover{ transition: background-color .2s ease; }
+  .kz-hover:hover{ background: color-mix(in srgb, var(--ink) 7%, transparent); }
+
   .kz-card{
     background: var(--surface);
     border: 1px solid var(--line);
-    border-radius: 18px;
+    border-radius: 20px;
+    box-shadow: var(--shadow-sm);
   }
-  .kz-btn-primary{
-    background: var(--primary);
-    color: #F7F2E6;
+  .kz-lift:hover, .kz-lift:focus-within{ transform: translateY(-4px); box-shadow: var(--shadow-lg); }
+  .kz-header{
+    background: color-mix(in srgb, var(--surface) 80%, transparent);
+    border-bottom: 1px solid var(--line);
+  }
+
+  .kz-btn-primary, .kz-btn-gold, .kz-btn-outline, .kz-btn-whatsapp, .kz-btn-danger{
     font-family: 'Cairo', sans-serif;
     font-weight: 700;
-    transition: background .2s ease, transform .15s ease;
+    transition: background-color .2s ease, border-color .2s ease, color .2s ease, transform .15s ease, opacity .2s ease;
   }
-  .kz-btn-primary:hover{ background: var(--primary-dark); }
-  .kz-btn-primary:active{ transform: scale(0.98); }
-  .kz-btn-gold{
-    background: var(--gold);
-    color: #2A1D08;
-    font-family: 'Cairo', sans-serif;
-    font-weight: 700;
-    transition: background .2s ease, transform .15s ease;
-  }
-  .kz-btn-gold:hover{ background: var(--gold-light); }
-  .kz-btn-gold:active{ transform: scale(0.98); }
-  .kz-btn-outline{
-    background: transparent;
-    border: 1.5px solid var(--primary);
-    color: var(--primary);
-    font-family: 'Cairo', sans-serif;
-    font-weight: 700;
-  }
+  .kz-btn-primary:active, .kz-btn-gold:active, .kz-btn-outline:active, .kz-btn-whatsapp:active, .kz-btn-danger:active{ transform: scale(.98); }
+  .kz-btn-primary{ background: var(--primary); color: var(--on-primary); }
+  .kz-btn-primary:hover{ background: var(--primary-hover); }
+  .kz-btn-gold{ background: var(--gold); color: var(--on-gold); }
+  .kz-btn-gold:hover{ background: var(--gold-hover); }
+  .kz-btn-outline{ background: transparent; border: 1.5px solid var(--primary-text); color: var(--primary-text); }
   .kz-btn-outline:hover{ background: var(--primary-tint); }
-  .kz-btn-whatsapp{
-    background: #1F8A4C;
-    color: #fff;
-    font-family: 'Cairo', sans-serif;
-    font-weight: 700;
+  .kz-btn-whatsapp{ background: var(--whatsapp); color: #fff; }
+  .kz-btn-whatsapp:hover{ background: var(--whatsapp-hover); }
+  .kz-btn-danger{ background: var(--rust); color: var(--on-rust); }
+  .kz-btn-danger:hover{ opacity: .9; }
+  /* Unavailable actions stay readable instead of fading out. */
+  .kz-root .kz-btn-primary:disabled, .kz-root .kz-btn-outline:disabled{
+    background: var(--surface-2); border-color: var(--line); color: var(--ink-soft); cursor: not-allowed; transform: none;
   }
-  .kz-btn-whatsapp:hover{ background: #196f3c; }
+
   .kz-chip{
-    border: 1.5px solid var(--line);
+    border: 1px solid var(--line);
     color: var(--ink-soft);
     font-family: 'Cairo', sans-serif;
     font-weight: 600;
     background: var(--surface);
-    transition: all .15s ease;
   }
-  .kz-chip.active{
-    background: var(--primary);
-    border-color: var(--primary);
-    color: #F7F2E6;
-  }
+  .kz-chip:hover{ border-color: var(--primary-text); color: var(--primary-text); }
+  .kz-chip.active{ background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
+
   .kz-input{
-    background: var(--surface);
-    border: 1.5px solid var(--line);
+    background: var(--input);
+    border: 1px solid var(--input-line);
     color: var(--ink);
     font-family: 'Tajawal', sans-serif;
   }
-  .kz-input:focus{ outline: none; border-color: var(--primary); }
+  .kz-input::placeholder{ color: var(--ink-soft); opacity: 1; }
+  .kz-input option{ background: var(--surface); color: var(--ink); }
+  .kz-input:focus{ outline: none; border-color: var(--primary-text); box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary-text) 22%, transparent); }
+  .kz-input[aria-invalid="true"]{ border-color: var(--rust-text); }
+
+  .kz-pill{
+    --tone: var(--ink-soft);
+    color: var(--tone);
+    background: color-mix(in srgb, var(--tone) 11%, var(--surface));
+    border: 1px solid color-mix(in srgb, var(--tone) 38%, var(--surface));
+  }
+
+  .kz-hero{ position: relative; isolation: isolate; }
+  .kz-hero::before{
+    content: ''; position: absolute; inset: -120px 0 auto; height: 760px; max-height: calc(100% + 120px); z-index: -1; pointer-events: none;
+    background:
+      radial-gradient(48% 60% at 22% 38%, var(--glow), transparent 70%),
+      radial-gradient(40% 55% at 82% 20%, var(--glow-2), transparent 70%);
+  }
   .kz-tile{
-    position: relative;
-    overflow: hidden;
-    border-radius: 20px;
-    cursor: pointer;
-    transition: transform .25s ease;
+    position: relative; overflow: hidden; isolation: isolate;
+    border-radius: 22px; color: #fff;
+    transition: transform .35s cubic-bezier(.2,.7,.3,1), box-shadow .35s ease;
   }
-  .kz-tile:hover{ transform: translateY(-4px); }
-  .kz-scrollbar::-webkit-scrollbar{ width: 6px; height: 6px; }
-  .kz-scrollbar::-webkit-scrollbar-thumb{ background: var(--line); border-radius: 10px; }
-  .kz-fade-in{ animation: kzFadeIn .35s ease both; }
-  @keyframes kzFadeIn{ from{ opacity:0; transform: translateY(8px);} to{opacity:1; transform:none;} }
-  .kz-underline{
-    text-decoration: none;
-    position: relative;
+  .kz-tile::before{
+    content: ''; position: absolute; inset: 0; z-index: -1;
+    background: linear-gradient(165deg, rgba(255,255,255,.08), rgba(0,0,0,.42) 50%, rgba(0,0,0,.62));
   }
-  .kz-focus:focus-visible{
-    outline: 2px solid var(--gold);
-    outline-offset: 2px;
+  .kz-tile:hover{ transform: translateY(-4px); box-shadow: var(--shadow-lg); }
+  .kz-tile svg{ transition: transform .35s cubic-bezier(.2,.7,.3,1); }
+  .kz-tile:hover svg{ transform: scale(1.12) rotate(-4deg); }
+  .kz-tile-count{ background: rgba(0,0,0,.42); color: #fff; }
+
+  .kz-media{ background: var(--surface-2); }
+  .kz-zoom{ transition: transform .6s cubic-bezier(.2,.7,.3,1); }
+  .group:hover .kz-zoom{ transform: scale(1.05); }
+  .kz-bone{ background: color-mix(in srgb, var(--ink) 9%, transparent); border-radius: 10px; }
+
+  .kz-nav{ position: relative; }
+  .kz-nav::after{
+    content: ''; position: absolute; inset-inline: 4px; bottom: 0; height: 2px; border-radius: 2px;
+    background: var(--gold); transform: scaleX(0); transition: transform .25s ease;
   }
+  .kz-nav[aria-current="page"]::after{ transform: scaleX(1); }
+
+  .kz-scrollbar{ scrollbar-width: thin; scrollbar-color: var(--input-line) transparent; }
+  .kz-no-scrollbar{ scrollbar-width: none; }
+  .kz-no-scrollbar::-webkit-scrollbar{ display: none; }
+
+  .kz-fade-in{ animation: kzFadeIn .4s ease both; }
+  .kz-pop{ animation: kzPop .25s cubic-bezier(.2,.8,.3,1) both; }
+  .kz-slide{ animation: kzSlide .32s cubic-bezier(.2,.8,.3,1) both; }
+  .kz-scrim{ background: var(--scrim); animation: kzFade .2s ease both; }
+  @keyframes kzFade{ from{ opacity: 0; } }
+  @keyframes kzFadeIn{ from{ opacity: 0; transform: translateY(8px); } }
+  @keyframes kzPop{ from{ opacity: 0; transform: translateY(10px) scale(.97); } }
+  @keyframes kzSlide{ from{ transform: translateX(100%); } }
+
+  .kz-focus:focus-visible, .kz-root a:focus-visible{ outline: 2px solid var(--gold-text); outline-offset: 2px; }
+
   @media (prefers-reduced-motion: reduce){
-    .kz-tile, .kz-btn-primary, .kz-btn-gold, .kz-fade-in { transition:none; animation:none; }
+    .kz-root, .kz-root *, .kz-root *::before, .kz-root *::after{
+      animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important;
+    }
+    .kz-lift:hover, .kz-lift:focus-within, .kz-tile:hover, .kz-tile:hover svg, .group:hover .kz-zoom{ transform: none; }
   }
 `;
+
+/* ---------------------------------------------------------------
+   BROWSER STORAGE
+--------------------------------------------------------------- */
+const THEME_KEY = "kunuz-theme";
+const CART_KEY = "kunuz-cart";
+const CHECKOUT_KEY = "kunuz-checkout-key";
+
+// Storage can be blocked or full. The shop still works; it just forgets on refresh.
+function readStored(key) {
+  try { return localStorage.getItem(key); } catch { return null; }
+}
+
+function writeStored(key, value) {
+  try {
+    if (value === null) localStorage.removeItem(key);
+    else localStorage.setItem(key, value);
+  } catch { /* see above */ }
+}
+
+/** Keeps only well-formed lines, because anything may have edited the stored value. */
+function loadCart() {
+  try {
+    const items = JSON.parse(readStored(CART_KEY));
+    return items.filter((it) =>
+      typeof it?.cartId === "string" && typeof it.productId === "string" && typeof it.name === "string" &&
+      Number.isFinite(it.price) && Number.isInteger(it.qty) && it.qty >= 1 && it.qty <= 99);
+  } catch {
+    return [];
+  }
+}
+
+const ThemeContext = createContext({ theme: "light", toggleTheme: () => {} });
+
+/** Follows the device until the visitor chooses a theme, then remembers that choice. */
+function useTheme() {
+  const [chosen, setChosen] = useState(() => {
+    const stored = readStored(THEME_KEY);
+    return stored === "dark" || stored === "light" ? stored : null;
+  });
+  const [system, setSystem] = useState(() => window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+
+  useEffect(() => {
+    const query = window.matchMedia("(prefers-color-scheme: dark)");
+    const onChange = (e) => setSystem(e.matches ? "dark" : "light");
+    query.addEventListener("change", onChange);
+    return () => query.removeEventListener("change", onChange);
+  }, []);
+
+  const theme = chosen || system;
+  return useMemo(() => ({
+    theme,
+    toggleTheme: () => {
+      const next = theme === "dark" ? "light" : "dark";
+      writeStored(THEME_KEY, next);
+      setChosen(next);
+    },
+  }), [theme]);
+}
 
 /* ---------------------------------------------------------------
    DATA
@@ -308,11 +462,11 @@ const GOVERNORATES = [
 // `next` mirrors the API's rules, so the dashboard only offers changes that will be accepted.
 const ORDER_STATUSES = [
   { key: "new", label: "جديد", color: "var(--blue)", next: ["confirmed", "cancelled"] },
-  { key: "confirmed", label: "تم التأكيد", color: "var(--primary)", next: ["preparing", "cancelled"] },
-  { key: "preparing", label: "قيد التجهيز", color: "var(--gold)", next: ["shipped", "cancelled"] },
+  { key: "confirmed", label: "تم التأكيد", color: "var(--primary-text)", next: ["preparing", "cancelled"] },
+  { key: "preparing", label: "قيد التجهيز", color: "var(--gold-text)", next: ["shipped", "cancelled"] },
   { key: "shipped", label: "تم الشحن", color: "var(--purple)", next: ["delivered", "cancelled"] },
   { key: "delivered", label: "تم التسليم", color: "var(--green)", next: [] },
-  { key: "cancelled", label: "ملغي", color: "var(--rust)", next: [] },
+  { key: "cancelled", label: "ملغي", color: "var(--rust-text)", next: [] },
 ];
 
 
@@ -322,17 +476,45 @@ const STORE_WHATSAPP = "201001234567"; // TODO: replace with the real store What
 
 const formatPrice = (n) => `${n.toLocaleString("ar-EG")} ج.م`;
 
+const discountPercent = (product) =>
+  product.oldPrice > product.price ? Math.round((1 - product.price / product.oldPrice) * 100) : 0;
+
+function discountLabel(product) {
+  const percent = discountPercent(product);
+  return percent >= 1 ? `خصم ${percent.toLocaleString("ar-EG")}٪` : "عرض خاص";
+}
+
+function productCountLabel(n) {
+  if (n === 0) return "لا منتجات";
+  if (n === 1) return "منتج واحد";
+  if (n === 2) return "منتجان";
+  return `${n.toLocaleString("ar-EG")} ${n % 100 >= 3 && n % 100 <= 10 ? "منتجات" : "منتج"}`;
+}
+
+const whatsappLink = (text) => `https://wa.me/${STORE_WHATSAPP}?text=${encodeURIComponent(text)}`;
+const WHATSAPP_GREETING = "مرحبًا كنوز، أريد الاستفسار عن منتجاتكم";
+
 /* ---------------------------------------------------------------
    SMALL SHARED UI PIECES
 --------------------------------------------------------------- */
-function Badge({ children, tone = "gold" }) {
-  const toneClass = tone === "gold" ? "kz-gold-bg" : tone === "rust" ? "" : "kz-primary-bg";
-  const style = tone === "rust" ? { background: "var(--rust)", color: "#fff" } : undefined;
+function ThemeToggle({ labelled = false }) {
+  const { theme, toggleTheme } = useContext(ThemeContext);
+  const Icon = theme === "dark" ? Sun : Moon;
+  const label = theme === "dark" ? "الوضع الفاتح" : "الوضع الداكن";
   return (
-    <span
-      className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs kz-display font-bold ${toneClass}`}
-      style={{ color: tone === "primary" ? "#F7F2E6" : tone === "gold" ? "#2A1D08" : undefined, ...style }}
+    <button
+      type="button" onClick={toggleTheme} aria-label={label} title={label}
+      className={`kz-hover kz-focus flex items-center gap-2 ${labelled ? "px-4 py-2.5 rounded-xl text-sm font-bold whitespace-nowrap" : "p-2.5 rounded-full"}`}
     >
+      <Icon size={labelled ? 16 : 19} /> {labelled && label}
+    </button>
+  );
+}
+
+function Badge({ children, tone = "gold" }) {
+  const toneClass = { gold: "kz-gold-bg", primary: "kz-primary-bg", rust: "kz-btn-danger" }[tone];
+  return (
+    <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs kz-display font-bold whitespace-nowrap ${toneClass}`}>
       {children}
     </span>
   );
@@ -341,31 +523,65 @@ function Badge({ children, tone = "gold" }) {
 function StatusPill({ status }) {
   const info = ORDER_STATUSES.find((s) => s.key === status) || ORDER_STATUSES[0];
   return (
-    <span
-      className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs kz-display font-bold"
-      style={{ background: `color-mix(in srgb, ${info.color} 14%, white)`, color: info.color, border: `1px solid ${info.color}` }}
-    >
-      <span className="w-1.5 h-1.5 rounded-full" style={{ background: info.color }} />
+    <span className="kz-pill inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs kz-display font-bold whitespace-nowrap" style={{ "--tone": info.color }}>
+      <span className="w-1.5 h-1.5 rounded-full" style={{ background: "currentColor" }} />
       {info.label}
     </span>
   );
 }
 
+/** Dialog behaviour: focus moves in and stays in, Escape closes, the page behind stops scrolling. */
+function useDialog(open, onClose) {
+  const ref = useRef(null);
+  const close = useRef(onClose);
+  useEffect(() => { close.current = onClose; });
+
+  useEffect(() => {
+    if (!open) return;
+    const opener = document.activeElement;
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    ref.current?.focus();
+
+    const onKeyDown = (e) => {
+      if (e.key === "Escape") return close.current();
+      if (e.key !== "Tab" || !ref.current) return;
+      const items = [...ref.current.querySelectorAll("a[href], button:not(:disabled), input:not([hidden]), select, textarea")];
+      if (items.length === 0) return;
+      const first = items[0], last = items[items.length - 1];
+      const active = document.activeElement;
+      if (e.shiftKey && (active === first || active === ref.current)) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && active === last) { e.preventDefault(); first.focus(); }
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+      document.body.style.overflow = overflow;
+      opener?.focus?.();
+    };
+  }, [open]);
+
+  return ref;
+}
+
 function Modal({ open, onClose, title, children, wide }) {
+  const ref = useDialog(open, onClose);
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4" style={{ background: "rgba(20,16,10,0.55)" }} onMouseDown={onClose}>
+    <div className="kz-scrim fixed inset-0 z-[100] flex items-center justify-center p-4 backdrop-blur-sm" onMouseDown={onClose}>
       <div
-        className={`kz-surface kz-fade-in rounded-2xl w-full ${wide ? "max-w-3xl" : "max-w-md"} max-h-[88vh] overflow-y-auto kz-scrollbar`}
+        ref={ref} role="dialog" aria-modal="true" aria-label={title} tabIndex={-1}
+        className={`kz-surface kz-pop rounded-3xl w-full ${wide ? "max-w-3xl" : "max-w-md"} max-h-[88vh] overflow-y-auto kz-scrollbar border kz-line outline-none`}
+        style={{ boxShadow: "var(--shadow-lg)" }}
         onMouseDown={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between px-5 py-4 border-b kz-line sticky top-0 kz-surface z-10">
+        <div className="flex items-center justify-between px-6 py-4 border-b kz-line sticky top-0 kz-surface z-10">
           <h3 className="kz-display font-bold text-lg">{title}</h3>
-          <button onClick={onClose} className="p-1.5 rounded-full hover:bg-black/5 kz-focus" aria-label="إغلاق">
-            <X size={20} />
+          <button type="button" onClick={onClose} className="p-2 rounded-full kz-hover kz-focus" aria-label="إغلاق">
+            <X size={19} />
           </button>
         </div>
-        <div className="p-5">{children}</div>
+        <div className="p-6">{children}</div>
       </div>
     </div>
   );
@@ -373,10 +589,16 @@ function Modal({ open, onClose, title, children, wide }) {
 
 function Toasts({ toasts }) {
   return (
-    <div className="fixed bottom-6 left-6 z-[200] flex flex-col gap-2">
+    <div className="fixed bottom-24 left-4 sm:left-6 z-[200] flex flex-col gap-2" aria-live="polite">
       {toasts.map((t) => (
-        <div key={t.id} className="kz-fade-in kz-surface kz-card px-4 py-3 shadow-lg flex items-center gap-2 text-sm font-medium" role={t.tone === "error" ? "alert" : "status"} style={{ borderColor: t.tone === "error" ? "var(--rust)" : "var(--gold)", maxWidth: "min(24rem, calc(100vw - 3rem))" }}>
-          {t.tone === "error" ? <XCircle size={16} className="flex-shrink-0" style={{ color: "var(--rust)" }} /> : <Check size={16} className="kz-gold-text flex-shrink-0" />}
+        <div
+          key={t.id} role={t.tone === "error" ? "alert" : "status"}
+          className="kz-card kz-pop px-4 py-3 flex items-center gap-3 text-sm font-medium"
+          style={{ maxWidth: "min(24rem, calc(100vw - 2rem))", boxShadow: "var(--shadow-lg)" }}
+        >
+          <span className="kz-pill w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0" style={{ "--tone": t.tone === "error" ? "var(--rust-text)" : "var(--green)" }}>
+            {t.tone === "error" ? <XCircle size={15} /> : <Check size={15} />}
+          </span>
           {t.message}
         </div>
       ))}
@@ -384,14 +606,15 @@ function Toasts({ toasts }) {
   );
 }
 
-function EmptyState({ icon: Icon, title, sub }) {
+function EmptyState({ icon: Icon, title, sub, children }) {
   return (
-    <div className="flex flex-col items-center justify-center text-center py-16 px-4">
-      <div className="w-16 h-16 rounded-full flex items-center justify-center mb-4" style={{ background: "var(--primary-tint)" }}>
+    <div className="kz-fade-in flex flex-col items-center justify-center text-center py-16 px-4">
+      <div className="w-16 h-16 rounded-2xl flex items-center justify-center mb-4" style={{ background: "var(--primary-tint)" }}>
         <Icon size={26} className="kz-primary-text" />
       </div>
       <p className="kz-display font-bold text-lg mb-1">{title}</p>
-      {sub && <p className="kz-soft text-sm max-w-xs">{sub}</p>}
+      {sub && <p className="kz-soft text-sm max-w-xs leading-6">{sub}</p>}
+      {children && <div className="mt-5">{children}</div>}
     </div>
   );
 }
@@ -400,35 +623,82 @@ function Spinner({ size = 16 }) {
   return (
     <span
       role="status" aria-label="جارٍ التحميل"
-      className="inline-block rounded-full animate-spin"
+      className="inline-block rounded-full animate-spin flex-shrink-0"
       style={{ width: size, height: size, border: "2px solid currentColor", borderTopColor: "transparent" }}
     />
   );
 }
 
-function LoadingBlock() {
-  return <div className="flex justify-center py-24 kz-primary-text"><Spinner size={32} /></div>;
+function Bone({ className = "" }) {
+  return <div className={`kz-bone ${className}`} />;
+}
+
+/** Announces loading once; the grey shapes inside are decoration. */
+function Skeleton({ children, className = "" }) {
+  return (
+    <div role="status" aria-label="جارٍ التحميل" className={`animate-pulse ${className}`}>{children}</div>
+  );
+}
+
+const PRODUCT_GRID = "grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5";
+
+function ProductGridSkeleton({ count = 8 }) {
+  return (
+    <Skeleton className={PRODUCT_GRID}>
+      {Array.from({ length: count }, (_, i) => (
+        <div key={i} className="kz-card overflow-hidden">
+          <Bone className="aspect-square !rounded-none" />
+          <div className="p-4 flex flex-col gap-3">
+            <Bone className="h-3 w-1/3" /><Bone className="h-4 w-4/5" /><Bone className="h-4 w-1/2" /><Bone className="h-9 w-full !rounded-full mt-1" />
+          </div>
+        </div>
+      ))}
+    </Skeleton>
+  );
+}
+
+function ListSkeleton({ rows = 5 }) {
+  return (
+    <Skeleton className="flex flex-col gap-3">
+      {Array.from({ length: rows }, (_, i) => (
+        <div key={i} className="kz-card p-5 flex items-center justify-between gap-6"><Bone className="h-4 w-1/3" /><Bone className="h-6 w-24 !rounded-full" /></div>
+      ))}
+    </Skeleton>
+  );
 }
 
 function LoadError({ message, onRetry }) {
   return (
-    <div className="flex flex-col items-center pb-10">
-      <EmptyState icon={Info} title="تعذّر تحميل البيانات" sub={message} />
+    <EmptyState icon={Info} title="تعذّر تحميل البيانات" sub={message}>
       <button onClick={onRetry} className="px-6 py-3 rounded-full kz-btn-primary text-sm kz-focus">إعادة المحاولة</button>
-    </div>
+    </EmptyState>
   );
 }
 
 function Stepper({ value, onChange, min = 1, max = 99 }) {
   return (
-    <div className="inline-flex items-center border rounded-full kz-line overflow-hidden">
-      <button className="px-3 py-1.5 hover:bg-black/5 kz-focus" onClick={() => onChange(Math.max(min, value - 1))} aria-label="إنقاص">
-        <Minus size={15} />
+    <div className="inline-flex items-center border rounded-full kz-line kz-surface overflow-hidden">
+      <button type="button" className="px-3 py-2 kz-hover kz-focus rounded-full disabled:opacity-40" disabled={value <= min} onClick={() => onChange(Math.max(min, value - 1))} aria-label="إنقاص">
+        <Minus size={14} />
       </button>
-      <span className="px-3 min-w-[2.5rem] text-center font-bold kz-display">{value}</span>
-      <button className="px-3 py-1.5 hover:bg-black/5 kz-focus" onClick={() => onChange(Math.min(max, value + 1))} aria-label="زيادة">
-        <Plus size={15} />
+      <span className="min-w-[2rem] text-center font-bold kz-display text-sm" aria-live="polite">{value.toLocaleString("ar-EG")}</span>
+      <button type="button" className="px-3 py-2 kz-hover kz-focus rounded-full disabled:opacity-40" disabled={value >= max} onClick={() => onChange(Math.min(max, value + 1))} aria-label="زيادة">
+        <Plus size={14} />
       </button>
+    </div>
+  );
+}
+
+const INPUT = "kz-input w-full rounded-xl px-4 py-3 text-sm kz-focus";
+
+/** Connects a label, its control and its error message. `children` receives the props for the control. */
+function Field({ label, error, className = "", children }) {
+  const id = useId();
+  return (
+    <div className={className}>
+      <label htmlFor={id} className="text-sm font-bold kz-display block mb-1.5">{label}</label>
+      {children({ id, "aria-invalid": !!error, "aria-describedby": error ? `${id}-error` : undefined })}
+      {error && <p id={`${id}-error`} className="text-xs mt-1.5 kz-rust-text">{error}</p>}
     </div>
   );
 }
@@ -439,109 +709,115 @@ function Stepper({ value, onChange, min = 1, max = 99 }) {
 function Logo({ onClick, size = 44, showWordmark = true }) {
   const Tag = onClick ? "button" : "div";
   return (
-    <Tag onClick={onClick} className="flex items-center gap-2.5 kz-focus rounded-lg" aria-label="كنوز - الصفحة الرئيسية">
+    <Tag onClick={onClick} className="flex items-center gap-2.5 kz-focus rounded-lg" aria-label={onClick ? "كنوز - الصفحة الرئيسية" : undefined}>
       <img
         src={LOGO_DATA_URI}
-        alt="شعار كنوز"
+        alt={onClick ? "" : "شعار كنوز"}
         style={{ width: size, height: size }}
         className="object-contain flex-shrink-0"
       />
       {showWordmark && (
-        <span className="flex flex-col items-start leading-none">
+        <span className="flex flex-col items-start leading-none gap-1">
           <span className="kz-display font-extrabold text-xl kz-primary-text">كنوز</span>
-          <span className="text-[10px] tracking-wide kz-soft" style={{ fontFamily: "sans-serif" }}>KUNUZ HOME</span>
+          <span className="text-[10px] tracking-[.12em] kz-soft" style={{ fontFamily: "sans-serif" }}>KUNUZ HOME</span>
         </span>
       )}
     </Tag>
   );
 }
 
-function Header({ view, setView, cartCount, onOpenCart, mobileOpen, setMobileOpen }) {
-  const navItem = (label, target) => (
-    <button
-      onClick={() => { setView(target); setMobileOpen(false); }}
-      className={`kz-display font-semibold text-sm px-1 py-2 kz-focus rounded ${view === target ? "kz-primary-text" : "kz-soft hover:text-[var(--ink)]"}`}
-    >
-      {label}
-    </button>
-  );
+const NAV = [["الرئيسية", "home"], ["المنتجات", "products"], ["تواصل معنا", "contact"]];
+
+function Header({ view, setView, cartCount, onOpenCart, onSearch, mobileOpen, setMobileOpen }) {
+  const current = view === "product" ? "products" : view;
+  const go = (target) => setView(target, target === "products" ? null : undefined);
   return (
-    <header className="sticky top-0 z-40 kz-surface border-b kz-line backdrop-blur">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-4">
+    <header className="kz-header sticky top-0 z-40 backdrop-blur-md">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 h-[68px] flex items-center justify-between gap-3">
         <Logo onClick={() => setView("home")} />
-        <nav className="hidden md:flex items-center gap-6">
-          {navItem("الرئيسية", "home")}
-          {navItem("المنتجات", "products")}
-          {navItem("تواصل معنا", "contact")}
+        <nav className="hidden md:flex items-center gap-7" aria-label="التنقل الرئيسي">
+          {NAV.map(([label, target]) => (
+            <button
+              key={target} onClick={() => go(target)} aria-current={current === target ? "page" : undefined}
+              className={`kz-nav kz-display font-semibold text-sm px-1 py-2 kz-focus rounded ${current === target ? "kz-primary-text" : "kz-soft kz-link"}`}
+            >
+              {label}
+            </button>
+          ))}
         </nav>
-        <div className="flex items-center gap-2">
-          <a
-            href={`https://wa.me/${STORE_WHATSAPP}?text=${encodeURIComponent("مرحبًا كنوز، أريد الاستفسار عن منتجاتكم")}`}
-            target="_blank" rel="noreferrer"
-            className="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-full kz-btn-whatsapp text-xs kz-focus"
-          >
-            <MessageCircle size={15} /> واتساب
-          </a>
-          <button onClick={onOpenCart} className="relative p-2.5 rounded-full hover:bg-black/5 kz-focus" aria-label="سلة الطلب">
-            <ShoppingCart size={20} />
+        <div className="flex items-center gap-0.5 sm:gap-1">
+          <button onClick={onSearch} className="p-2.5 rounded-full kz-hover kz-focus" aria-label="البحث عن منتج"><Search size={19} /></button>
+          <ThemeToggle />
+          <button onClick={onOpenCart} className="relative p-2.5 rounded-full kz-hover kz-focus" aria-label={cartCount > 0 ? `سلة الطلب، ${cartCount.toLocaleString("ar-EG")}` : "سلة الطلب"}>
+            <ShoppingBag size={19} />
             {cartCount > 0 && (
-              <span className="absolute -top-0.5 -left-0.5 kz-gold-bg text-[10px] font-bold rounded-full w-4.5 h-4.5 min-w-[18px] h-[18px] flex items-center justify-center" style={{ color: "#2A1D08" }}>
-                {cartCount}
+              <span key={cartCount} className="kz-gold-bg kz-pop absolute top-0 left-0 text-[10px] font-bold kz-display rounded-full min-w-[18px] h-[18px] px-1 flex items-center justify-center" style={{ boxShadow: "0 0 0 2px var(--surface)" }}>
+                {cartCount.toLocaleString("ar-EG")}
               </span>
             )}
           </button>
-          <button className="md:hidden p-2.5 rounded-full hover:bg-black/5 kz-focus" onClick={() => setMobileOpen(!mobileOpen)} aria-label="القائمة">
+          <a href={whatsappLink(WHATSAPP_GREETING)} target="_blank" rel="noreferrer" className="hidden lg:inline-flex items-center gap-1.5 px-4 py-2 mr-2 rounded-full kz-btn-whatsapp text-xs">
+            <MessageCircle size={15} /> واتساب
+          </a>
+          <button className="md:hidden p-2.5 rounded-full kz-hover kz-focus" onClick={() => setMobileOpen(!mobileOpen)} aria-label="القائمة" aria-expanded={mobileOpen}>
             {mobileOpen ? <X size={20} /> : <Menu size={20} />}
           </button>
         </div>
       </div>
       {mobileOpen && (
-        <div className="md:hidden border-t kz-line px-4 py-3 flex flex-col gap-1 kz-surface">
-          {navItem("الرئيسية", "home")}
-          {navItem("المنتجات", "products")}
-          {navItem("تواصل معنا", "contact")}
-        </div>
+        <nav className="kz-surface kz-fade-in md:hidden border-t kz-line px-4 py-3 flex flex-col gap-1" aria-label="قائمة الهاتف">
+          {NAV.map(([label, target]) => (
+            <button
+              key={target} onClick={() => go(target)} aria-current={current === target ? "page" : undefined}
+              className={`kz-display font-semibold text-sm text-right px-4 py-3 rounded-xl kz-focus ${current === target ? "kz-primary-bg" : "kz-hover"}`}
+            >
+              {label}
+            </button>
+          ))}
+        </nav>
       )}
     </header>
   );
 }
 
 function Footer({ categories, setView }) {
+  const topLevel = categories.filter((c) => !c.parentCategoryId).slice(0, 6);
   return (
-    <footer className="mt-16 border-t kz-line kz-surface">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10 grid gap-8 sm:grid-cols-3">
+    <footer className="mt-20 border-t kz-line kz-surface">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-12 grid gap-10 sm:grid-cols-3">
         <div>
-          <Logo size={56} />
-          <p className="kz-soft text-sm mt-3 leading-6">
+          <Logo size={52} />
+          <p className="kz-soft text-sm mt-4 leading-7 max-w-xs">
             كل ما يحتاجه بيتك من أدوات وأثاث وسجاد وتحف، بجودة موثوقة وأسعار تناسبك.
           </p>
         </div>
-        <div>
-          <p className="kz-display font-bold mb-3 text-sm">الفئات</p>
-          <div className="flex flex-col gap-2">
-            {categories.map((c) => (
-              <button key={c.id} onClick={() => setView("products", c.id)} className="text-sm kz-soft hover:kz-primary-text text-right kz-focus rounded w-fit">
-                {c.name}
-              </button>
-            ))}
+        {topLevel.length > 0 && (
+          <div>
+            <p className="kz-display font-bold mb-4 text-sm">الفئات</p>
+            <div className="flex flex-col gap-2.5">
+              {topLevel.map((c) => (
+                <button key={c.id} onClick={() => setView("products", c.id)} className="text-sm kz-soft kz-link text-right kz-focus rounded w-fit">
+                  {c.name}
+                </button>
+              ))}
+            </div>
           </div>
-        </div>
+        )}
         <div>
-          <p className="kz-display font-bold mb-3 text-sm">تواصل معنا</p>
-          <div className="flex flex-col gap-2 text-sm kz-soft">
-            <span className="flex items-center gap-2"><Phone size={15} /> 01001234567</span>
-            <span className="flex items-center gap-2"><MapPin size={15} /> الفيوم، مصر</span>
-            <span className="flex items-center gap-2"><Clock size={15} /> يوميًا 10ص - 10م</span>
+          <p className="kz-display font-bold mb-4 text-sm">تواصل معنا</p>
+          <div className="flex flex-col gap-3 text-sm kz-soft">
+            <span className="flex items-center gap-2.5"><Phone size={15} className="kz-gold-text" /> <span dir="ltr">01001234567</span></span>
+            <span className="flex items-center gap-2.5"><MapPin size={15} className="kz-gold-text" /> الفيوم، مصر</span>
+            <span className="flex items-center gap-2.5"><Clock size={15} className="kz-gold-text" /> يوميًا 10ص - 10م</span>
           </div>
         </div>
       </div>
-      <div className="border-t kz-line px-4 sm:px-6 py-4 max-w-6xl mx-auto flex items-center justify-center">
+      <div className="border-t kz-line px-4 py-5 text-center">
         <p className="text-xs kz-soft">© {new Date().getFullYear()} كنوز. جميع الحقوق محفوظة.</p>
       </div>
     </footer>
   );
 }
-
 
 /* ---------------------------------------------------------------
    PRODUCT CARD
@@ -549,136 +825,164 @@ function Footer({ categories, setView }) {
 function ProductCard({ product, categories, onOpen, onQuickOrder }) {
   const cat = categories.find((c) => c.id === product.categoryId);
   return (
-    <div className="kz-card overflow-hidden flex flex-col group">
-      <button onClick={() => onOpen(product.id)} className="block relative aspect-[4/3.3] overflow-hidden kz-focus w-full text-right">
-        <img src={productImage(product)} alt={product.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" loading="lazy" />
-        {product.oldPrice && (
-          <span className="absolute top-3 right-3 px-2.5 py-1 rounded-full text-[11px] font-bold kz-display" style={{ background: "var(--rust)", color: "#fff" }}>
-            عرض خاص
-          </span>
-        )}
+    <article className="kz-card kz-lift overflow-hidden flex flex-col group">
+      {/* The title below is the keyboard and screen-reader link to the same page. */}
+      <button type="button" tabIndex={-1} aria-hidden="true" onClick={() => onOpen(product.id)} className="kz-media block relative aspect-square overflow-hidden w-full">
+        <img src={productImage(product)} alt="" className={`w-full h-full object-cover kz-zoom ${product.inStock ? "" : "grayscale opacity-60"}`} loading="lazy" />
+        <span className="absolute top-3 right-3 flex flex-col items-start gap-1.5">
+          {product.oldPrice && <Badge tone="rust">{discountLabel(product)}</Badge>}
+        </span>
       </button>
-      <div className="p-4 flex flex-col gap-2 flex-1">
-        {cat && <span className="text-[11px] kz-soft font-medium">{cat.name}</span>}
-        <button onClick={() => onOpen(product.id)} className="kz-display font-bold text-[15px] leading-snug text-right kz-focus rounded line-clamp-2">
-          {product.name}
-        </button>
-        <p className="text-xs kz-soft line-clamp-2 leading-5">{product.desc}</p>
-        <div className="mt-auto pt-2 flex items-center justify-between gap-2">
-          <div className="flex items-baseline gap-2">
-            <span className="kz-display font-extrabold kz-primary-text">{formatPrice(product.price)}</span>
-            {product.oldPrice && <span className="text-xs kz-soft line-through">{formatPrice(product.oldPrice)}</span>}
-          </div>
+      <div className="p-3.5 sm:p-4 flex flex-col gap-1.5 flex-1">
+        {cat && <span className="text-[11px] kz-gold-text font-bold">{cat.name}</span>}
+        <h3>
+          <button type="button" onClick={() => onOpen(product.id)} className="kz-display font-bold text-sm sm:text-[15px] leading-snug text-right kz-focus kz-link rounded line-clamp-2">
+            {product.name}
+          </button>
+        </h3>
+        <div className="mt-auto pt-2 flex flex-wrap items-baseline gap-x-2">
+          <span className="kz-display font-extrabold text-base sm:text-lg">{formatPrice(product.price)}</span>
+          {product.oldPrice && <s className="text-xs kz-soft">{formatPrice(product.oldPrice)}</s>}
         </div>
         <button
+          type="button"
           onClick={() => onQuickOrder(product)}
           disabled={!product.inStock}
-          className="mt-2 w-full py-2 rounded-full kz-btn-primary text-xs kz-focus disabled:opacity-40"
+          className="mt-2 w-full py-2.5 rounded-full kz-btn-primary text-xs kz-focus"
         >
-          {product.inStock ? "اطلب الآن" : "غير متوفر حاليًا"}
+          {!product.inStock ? "غير متوفر حاليًا" : product.variants.length > 0 ? `اختر ${product.variants[0].label}` : "اطلب الآن"}
         </button>
       </div>
-    </div>
+    </article>
   );
 }
 
 /* ---------------------------------------------------------------
    HOME VIEW
 --------------------------------------------------------------- */
-function Home({ categories, products, setView, onOpenProduct, onQuickOrder }) {
+function CategoryBento({ categories, products, onOpen }) {
+  // The fullest category gets the large tile.
+  const tiles = categories
+    .filter((c) => !c.parentCategoryId)
+    .map((c) => {
+      const ids = withSubcategories(categories, c.id);
+      return { ...c, count: products.filter((p) => ids.has(p.categoryId)).length };
+    })
+    .sort((a, b) => b.count - a.count);
+  return (
+    <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4">
+      {tiles.map((c, i) => {
+        const Icon = ICONS[c.icon] || Gem;
+        const big = i === 0;
+        return (
+          <button
+            key={c.id}
+            onClick={() => onOpen(c.id)}
+            className={`kz-tile kz-focus flex flex-col justify-between items-stretch gap-4 p-4 text-right ${big ? "col-span-2 sm:row-span-2 min-h-[170px] sm:min-h-[250px] sm:p-6" : "min-h-[117px]"}`}
+            style={{ background: c.color }}
+          >
+            <Icon size={big ? 34 : 21} strokeWidth={1.6} />
+            <span className="flex flex-wrap items-end justify-between gap-2">
+              <span className={`kz-display font-bold ${big ? "text-xl sm:text-2xl" : "text-sm"}`}>{c.name}</span>
+              <span className="kz-tile-count text-[11px] font-medium px-2.5 py-1 rounded-full whitespace-nowrap">{productCountLabel(c.count)}</span>
+            </span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function Home({ loading, categories, products, setView, onOpenProduct, onQuickOrder }) {
   const featured = products.filter((p) => p.featured);
+  const shown = featured.length > 0 ? featured : products.slice(0, 8);
+  const hasTiles = loading || categories.length > 0;
   return (
     <div className="kz-fade-in">
       {/* HERO */}
-      <section className="max-w-6xl mx-auto px-4 sm:px-6 pt-10 pb-14 grid lg:grid-cols-2 gap-10 items-center">
-        <div>
-          <span className="inline-flex items-center gap-1.5 kz-gold-bg px-3 py-1.5 rounded-full text-xs font-bold kz-display mb-5" style={{ color: "#2A1D08" }}>
-            <Sparkles size={13} /> متجرك المنزلي المحلي
-          </span>
-          <h1 className="kz-display font-extrabold text-4xl sm:text-5xl leading-[1.15] mb-5">
-            كنوز بيتك، بين يديك
-          </h1>
-          <p className="kz-soft text-base leading-7 mb-8 max-w-md">
-            كنوز هو وجهتك لكل ما يحتاجه منزلك؛ من الأدوات المنزلية والكهربائية إلى المفروشات والسجاد والمراتب والتحف النادرة، بجودة موثوقة وأسعار تنافسية.
-          </p>
-          <div className="flex flex-wrap items-center gap-3">
-            <button onClick={() => setView("products")} className="px-6 py-3.5 rounded-full kz-btn-primary kz-focus">
-              تسوّق الآن
-            </button>
-            <a
-              href={`https://wa.me/${STORE_WHATSAPP}?text=${encodeURIComponent("مرحبًا كنوز، أريد الاستفسار عن منتجاتكم")}`}
-              target="_blank" rel="noreferrer"
-              className="flex items-center gap-2 px-6 py-3.5 rounded-full kz-btn-whatsapp kz-focus"
-            >
-              <MessageCircle size={17} /> تواصل واتساب
-            </a>
-          </div>
-        </div>
-
-        {/* category mosaic */}
-        <div className="grid grid-cols-3 gap-3 sm:gap-4">
-          {categories.map((c, i) => {
-            const Icon = ICONS[c.icon] || Gem;
-            const big = i === 0;
-            return (
-              <button
-                key={c.id}
-                onClick={() => setView("products", c.id)}
-                className={`kz-tile flex flex-col justify-between p-4 text-right kz-focus ${big ? "col-span-2 row-span-2 min-h-[180px] sm:min-h-[220px]" : "min-h-[85px] sm:min-h-[102px]"}`}
-                style={{ background: c.color }}
-              >
-                <Icon size={big ? 30 : 20} color="#F3E8D2" />
-                <span className={`kz-display font-bold text-white ${big ? "text-lg" : "text-[11px] sm:text-xs"}`}>{c.name}</span>
+      <section className="kz-hero">
+        <div className={`max-w-6xl mx-auto px-4 sm:px-6 pt-12 pb-16 sm:pt-16 sm:pb-20 grid gap-12 items-center ${hasTiles ? "lg:grid-cols-2" : ""}`}>
+          <div>
+            <span className="kz-pill inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold kz-display mb-6" style={{ "--tone": "var(--gold-text)" }}>
+              <Sparkles size={13} /> متجرك المنزلي المحلي
+            </span>
+            <h1 className="kz-display font-extrabold text-[2.6rem] sm:text-6xl leading-[1.2] mb-6">
+              كنوز بيتك،<br /><span className="kz-gold-text">بين يديك</span>
+            </h1>
+            <p className="kz-soft text-base sm:text-lg leading-8 mb-9 max-w-md">
+              كنوز هو وجهتك لكل ما يحتاجه منزلك؛ من الأدوات المنزلية والكهربائية إلى المفروشات والسجاد والمراتب والتحف النادرة، بجودة موثوقة وأسعار تنافسية.
+            </p>
+            <div className="flex flex-wrap items-center gap-3">
+              <button onClick={() => setView("products", null)} className="px-8 py-3.5 rounded-full kz-btn-primary kz-focus">
+                تسوّق الآن
               </button>
-            );
-          })}
+              <a href={whatsappLink(WHATSAPP_GREETING)} target="_blank" rel="noreferrer" className="flex items-center gap-2 px-6 py-3.5 rounded-full kz-btn-outline">
+                <MessageCircle size={17} /> تواصل واتساب
+              </a>
+            </div>
+          </div>
+          {loading ? (
+            <Skeleton className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4">
+              <Bone className="col-span-2 sm:row-span-2 min-h-[170px] sm:min-h-[250px] !rounded-[22px]" />
+              {[1, 2, 3, 4].map((i) => <Bone key={i} className="min-h-[117px] !rounded-[22px]" />)}
+            </Skeleton>
+          ) : (
+            <CategoryBento categories={categories} products={products} onOpen={(id) => setView("products", id)} />
+          )}
         </div>
       </section>
 
       {/* FEATURED */}
       <section className="max-w-6xl mx-auto px-4 sm:px-6 py-10">
-        <div className="flex items-end justify-between mb-6">
+        <div className="flex items-end justify-between gap-4 mb-7">
           <div>
-            <h2 className="kz-display font-extrabold text-2xl">منتجات مميزة وعروض</h2>
-            <p className="kz-soft text-sm mt-1">أفضل اختياراتنا لهذا الأسبوع</p>
+            <h2 className="kz-display font-extrabold text-2xl sm:text-3xl">{loading || featured.length > 0 ? "منتجات مميزة وعروض" : "أحدث المنتجات"}</h2>
+            <p className="kz-soft text-sm mt-1.5">أفضل اختياراتنا لهذا الأسبوع</p>
           </div>
-          <button onClick={() => setView("products")} className="hidden sm:flex items-center gap-1 text-sm font-bold kz-primary-text kz-focus rounded">
+          <button onClick={() => setView("products", null)} className="flex items-center gap-1 text-sm font-bold kz-primary-text kz-focus rounded whitespace-nowrap">
             عرض الكل <ChevronLeft size={16} />
           </button>
         </div>
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-5">
-          {featured.map((p) => (
-            <ProductCard key={p.id} product={p} categories={categories} onOpen={onOpenProduct} onQuickOrder={onQuickOrder} />
-          ))}
-        </div>
+        {loading ? <ProductGridSkeleton count={4} /> : shown.length === 0 ? (
+          <EmptyState icon={Package} title="المنتجات في الطريق" sub="نجهّز المتجر الآن. تواصل معنا عبر واتساب لأي استفسار." />
+        ) : (
+          <div className={PRODUCT_GRID}>
+            {shown.map((p) => (
+              <ProductCard key={p.id} product={p} categories={categories} onOpen={onOpenProduct} onQuickOrder={onQuickOrder} />
+            ))}
+          </div>
+        )}
       </section>
 
       {/* CTA BANNER */}
-      <section className="max-w-6xl mx-auto px-4 sm:px-6 py-4">
-        <div className="rounded-3xl p-8 sm:p-10 flex flex-col sm:flex-row items-center justify-between gap-6" style={{ background: "var(--primary)" }}>
+      <section className="max-w-6xl mx-auto px-4 sm:px-6 py-6">
+        <div className="kz-primary-bg rounded-[28px] p-8 sm:p-12 flex flex-col sm:flex-row items-center justify-between gap-6 relative overflow-hidden isolate">
+          <span className="absolute -z-10 right-1/3 -top-40 w-96 h-96 rounded-full" style={{ background: "radial-gradient(closest-side, rgba(223,180,107,.16), transparent)" }} />
           <div className="text-center sm:text-right">
-            <h3 className="kz-display font-extrabold text-2xl text-white mb-2">جهّز بيتك بكل سهولة</h3>
-            <p className="text-sm" style={{ color: "#C9D6D0" }}>اطلب الآن وسنوصلك بالتفاصيل عبر واتساب فورًا</p>
+            <h3 className="kz-display font-extrabold text-2xl sm:text-3xl mb-2">جهّز بيتك بكل سهولة</h3>
+            <p className="text-sm" style={{ color: "#E3EBE7" }}>اطلب الآن وسنوصلك بالتفاصيل عبر واتساب فورًا</p>
           </div>
-          <button onClick={() => setView("products")} className="px-6 py-3.5 rounded-full kz-btn-gold whitespace-nowrap kz-focus">
+          <button onClick={() => setView("products", null)} className="px-8 py-3.5 rounded-full kz-btn-gold whitespace-nowrap kz-focus">
             استعرض المنتجات
           </button>
         </div>
       </section>
 
       {/* ABOUT / TRUST */}
-      <section className="max-w-6xl mx-auto px-4 sm:px-6 py-14 grid sm:grid-cols-3 gap-6">
+      <section className="max-w-6xl mx-auto px-4 sm:px-6 pt-12 grid sm:grid-cols-3 gap-4 sm:gap-5">
         {[
           { icon: ShieldCheck, title: "جودة موثوقة", sub: "نختار كل قطعة بعناية لتدوم معك طويلًا." },
           { icon: Truck, title: "توصيل لجميع المحافظات", sub: "نوصل طلبك أينما كنت داخل مصر." },
           { icon: MessageCircle, title: "دعم مباشر عبر واتساب", sub: "تواصل معنا لأي استفسار قبل أو بعد الطلب." },
-        ].map((f, i) => (
-          <div key={i} className="kz-card p-6 flex flex-col gap-3">
-            <span className="w-11 h-11 rounded-xl flex items-center justify-center" style={{ background: "var(--primary-tint)" }}>
-              <f.icon size={20} className="kz-primary-text" />
+        ].map((f) => (
+          <div key={f.title} className="kz-card p-6 flex sm:flex-col gap-4">
+            <span className="w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: "var(--gold-tint)" }}>
+              <f.icon size={20} className="kz-gold-text" />
             </span>
-            <p className="kz-display font-bold">{f.title}</p>
-            <p className="text-sm kz-soft leading-6">{f.sub}</p>
+            <div>
+              <p className="kz-display font-bold mb-1">{f.title}</p>
+              <p className="text-sm kz-soft leading-6">{f.sub}</p>
+            </div>
           </div>
         ))}
       </section>
@@ -689,56 +993,90 @@ function Home({ categories, products, setView, onOpenProduct, onQuickOrder }) {
 /* ---------------------------------------------------------------
    PRODUCTS VIEW
 --------------------------------------------------------------- */
-function ProductsView({ categories, products, initialCategory, onOpenProduct, onQuickOrder }) {
+// The API already returns the newest products first.
+const SORTS = {
+  newest: { label: "الأحدث" },
+  cheapest: { label: "السعر: من الأقل للأعلى", compare: (a, b) => a.price - b.price },
+  priciest: { label: "السعر: من الأعلى للأقل", compare: (a, b) => b.price - a.price },
+};
+
+function ProductsView({ loading, categories, products, initialCategory, focusSearch, onSearchFocused, onOpenProduct, onQuickOrder }) {
   const [activeCat, setActiveCat] = useState(initialCategory || "all");
   const [query, setQuery] = useState("");
+  const [sort, setSort] = useState("newest");
+  const [inStockOnly, setInStockOnly] = useState(false);
+  const [offersOnly, setOffersOnly] = useState(false);
+  const searchRef = useRef(null);
 
   useEffect(() => { setActiveCat(initialCategory || "all"); }, [initialCategory]);
+  useEffect(() => {
+    if (!focusSearch) return;
+    searchRef.current?.focus();
+    onSearchFocused();
+  }, [focusSearch, onSearchFocused]);
 
   const filtered = useMemo(() => {
     const categoryIds = activeCat === "all" ? null : withSubcategories(categories, activeCat);
-    return products.filter((p) => {
+    const matches = products.filter((p) => {
       const catOk = !categoryIds || categoryIds.has(p.categoryId);
       const qOk = !query.trim() || p.name.includes(query.trim()) || p.desc.includes(query.trim());
-      return catOk && qOk;
+      return catOk && qOk && (!inStockOnly || p.inStock) && (!offersOnly || p.oldPrice);
     });
-  }, [products, categories, activeCat, query]);
+    const { compare } = SORTS[sort];
+    return compare ? matches.sort(compare) : matches;
+  }, [products, categories, activeCat, query, sort, inStockOnly, offersOnly]);
+
+  const reset = () => { setActiveCat("all"); setQuery(""); setInStockOnly(false); setOffersOnly(false); };
+  const toggles = [["المتوفر فقط", inStockOnly, setInStockOnly], ["العروض فقط", offersOnly, setOffersOnly]];
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 kz-fade-in">
-      <h1 className="kz-display font-extrabold text-3xl mb-2">منتجاتنا</h1>
-      <p className="kz-soft text-sm mb-6">تصفّح كل كنوز البيت في مكان واحد</p>
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10 kz-fade-in">
+      <h1 className="kz-display font-extrabold text-3xl sm:text-4xl mb-2">منتجاتنا</h1>
+      <p className="kz-soft text-sm mb-7">تصفّح كل كنوز البيت في مكان واحد</p>
 
       <div className="flex flex-col gap-4 mb-8">
-        <div className="relative max-w-md">
-          <Search size={16} className="absolute right-3 top-1/2 -translate-y-1/2 kz-soft" />
-          <input
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="ابحث عن منتج..."
-            className="kz-input w-full rounded-full py-2.5 pr-9 pl-4 text-sm kz-focus"
-          />
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="relative flex-1 min-w-[220px] max-w-md">
+            <Search size={17} className="absolute right-4 top-1/2 -translate-y-1/2 kz-soft pointer-events-none" />
+            <input
+              ref={searchRef} type="search" aria-label="ابحث عن منتج"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="ابحث عن منتج..."
+              className="kz-input w-full rounded-full py-3 pr-11 pl-4 text-sm kz-focus"
+            />
+          </div>
+          <select aria-label="ترتيب المنتجات" value={sort} onChange={(e) => setSort(e.target.value)} className="kz-input rounded-full px-4 py-3 text-sm kz-focus">
+            {Object.entries(SORTS).map(([key, s]) => <option key={key} value={key}>{s.label}</option>)}
+          </select>
+          {toggles.map(([label, on, setOn]) => (
+            <button key={label} type="button" aria-pressed={on} onClick={() => setOn(!on)} className={`kz-chip px-4 py-2.5 rounded-full text-sm kz-focus flex items-center gap-1.5 ${on ? "active" : ""}`}>
+              {on && <Check size={14} />} {label}
+            </button>
+          ))}
         </div>
-        <div className="flex flex-wrap gap-2">
-          <button onClick={() => setActiveCat("all")} className={`kz-chip px-4 py-1.5 rounded-full text-sm kz-focus ${activeCat === "all" ? "active" : ""}`}>
-            الكل
-          </button>
-          {categories.map((c) => (
-            <button key={c.id} onClick={() => setActiveCat(c.id)} className={`kz-chip px-4 py-1.5 rounded-full text-sm kz-focus ${activeCat === c.id ? "active" : ""}`}>
+        <div className="flex gap-2 overflow-x-auto kz-no-scrollbar -mx-4 px-4 sm:mx-0 sm:px-0 py-1 sm:flex-wrap">
+          {[{ id: "all", name: "الكل" }, ...categories].map((c) => (
+            <button key={c.id} type="button" aria-pressed={activeCat === c.id} onClick={() => setActiveCat(c.id)} className={`kz-chip px-4 py-2 rounded-full text-sm kz-focus whitespace-nowrap ${activeCat === c.id ? "active" : ""}`}>
               {c.name}
             </button>
           ))}
         </div>
       </div>
 
-      {filtered.length === 0 ? (
-        <EmptyState icon={Search} title="لا توجد نتائج" sub="جرّب كلمة بحث مختلفة أو اختر فئة أخرى" />
+      {loading ? <ProductGridSkeleton /> : filtered.length === 0 ? (
+        <EmptyState icon={PackageSearch} title="لا توجد نتائج" sub="جرّب كلمة بحث مختلفة أو خفّف عوامل التصفية">
+          <button onClick={reset} className="px-6 py-2.5 rounded-full kz-btn-outline text-sm kz-focus">مسح التصفية</button>
+        </EmptyState>
       ) : (
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-5">
-          {filtered.map((p) => (
-            <ProductCard key={p.id} product={p} categories={categories} onOpen={onOpenProduct} onQuickOrder={onQuickOrder} />
-          ))}
-        </div>
+        <>
+          <p className="text-xs kz-soft mb-4" aria-live="polite">{productCountLabel(filtered.length)}</p>
+          <div className={PRODUCT_GRID}>
+            {filtered.map((p) => (
+              <ProductCard key={p.id} product={p} categories={categories} onOpen={onOpenProduct} onQuickOrder={onQuickOrder} />
+            ))}
+          </div>
+        </>
       )}
     </div>
   );
@@ -747,7 +1085,22 @@ function ProductsView({ categories, products, initialCategory, onOpenProduct, on
 /* ---------------------------------------------------------------
    PRODUCT DETAIL VIEW
 --------------------------------------------------------------- */
-function ProductDetail({ product, categories, setView, onAddToCart, onOrderNow }) {
+const ASSURANCES = [
+  { icon: Wallet, label: "الدفع عند الاستلام" },
+  { icon: Truck, label: "توصيل لجميع المحافظات" },
+  { icon: ShieldCheck, label: "معاينة قبل الاستلام" },
+];
+
+function ProductDetailSkeleton() {
+  return (
+    <Skeleton className="max-w-6xl mx-auto px-4 sm:px-6 py-10 grid lg:grid-cols-2 gap-10">
+      <Bone className="aspect-square !rounded-3xl" />
+      <div className="flex flex-col gap-5 pt-4"><Bone className="h-4 w-24" /><Bone className="h-9 w-3/4" /><Bone className="h-8 w-40" /><Bone className="h-24 w-full" /><Bone className="h-12 w-full !rounded-full" /></div>
+    </Skeleton>
+  );
+}
+
+function ProductDetail({ product, products, categories, setView, onAddToCart, onOrderNow, onOpenProduct, onQuickOrder }) {
   const [activeImg, setActiveImg] = useState(0);
   const [qty, setQty] = useState(1);
   const [variantChoice, setVariantChoice] = useState(
@@ -765,21 +1118,31 @@ function ProductDetail({ product, categories, setView, onAddToCart, onOrderNow }
   const choiceMissing = needsVariant && !variantChoice;
   const ready = product.inStock && !choiceMissing;
 
+  const related = products
+    .filter((p) => p.id !== product.id && p.categoryId === product.categoryId)
+    .sort((a, b) => b.inStock - a.inStock)
+    .slice(0, 4);
+
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 kz-fade-in">
-      <button onClick={() => setView("products", product.categoryId)} className="flex items-center gap-1.5 text-sm kz-soft hover:kz-primary-text mb-6 kz-focus rounded">
-        <ArrowLeft size={16} className="rotate-180" /> رجوع للمنتجات
+      <button onClick={() => setView("products", product.categoryId)} className="flex items-center gap-1.5 text-sm kz-soft kz-link mb-6 kz-focus rounded">
+        <ArrowRight size={16} /> رجوع للمنتجات
       </button>
 
-      <div className="grid lg:grid-cols-2 gap-10">
+      <div className="grid lg:grid-cols-2 gap-8 lg:gap-14">
         <div>
-          <div className="kz-card overflow-hidden aspect-[4/3.2] mb-3">
-            <img src={productImage(product, activeImg)} alt={product.name} className="w-full h-full object-cover" />
+          <div className="kz-card kz-media overflow-hidden aspect-square mb-3 relative">
+            <img key={activeImg} src={productImage(product, activeImg)} alt={product.name} className="w-full h-full object-cover kz-fade-in" />
+            {product.oldPrice && <span className="absolute top-4 right-4"><Badge tone="rust">{discountLabel(product)}</Badge></span>}
           </div>
           {product.images.length > 1 && (
-            <div className="flex gap-3">
+            <div className="flex gap-3 overflow-x-auto kz-no-scrollbar p-1 -m-1">
               {product.images.map((im, i) => (
-                <button key={i} onClick={() => setActiveImg(i)} className={`w-16 h-16 rounded-xl overflow-hidden border-2 kz-focus ${i === activeImg ? "border-[var(--gold)]" : "border-transparent"}`}>
+                <button
+                  key={i} onClick={() => setActiveImg(i)} aria-label={`صورة ${(i + 1).toLocaleString("ar-EG")}`} aria-pressed={i === activeImg}
+                  className="kz-media w-[72px] h-[72px] rounded-2xl overflow-hidden flex-shrink-0 kz-focus transition-opacity"
+                  style={{ border: `2px solid ${i === activeImg ? "var(--gold-text)" : "transparent"}`, opacity: i === activeImg ? 1 : 0.65 }}
+                >
                   <img src={im} alt="" className="w-full h-full object-cover" />
                 </button>
               ))}
@@ -787,63 +1150,70 @@ function ProductDetail({ product, categories, setView, onAddToCart, onOrderNow }
           )}
         </div>
 
-        <div>
-          {cat && <span className="text-xs font-bold kz-primary-text kz-display">{cat.name}</span>}
-          <h1 className="kz-display font-extrabold text-2xl sm:text-3xl mt-2 mb-3 leading-snug">{product.name}</h1>
-          <div className="flex items-baseline gap-3 mb-4">
-            <span className="kz-display font-extrabold text-2xl kz-gold-text">{formatPrice(product.price)}</span>
-            {product.oldPrice && <span className="kz-soft line-through text-sm">{formatPrice(product.oldPrice)}</span>}
-            {product.oldPrice && <Badge tone="rust">وفّر {formatPrice(product.oldPrice - product.price)}</Badge>}
+        <div className="lg:pt-4">
+          {cat && <span className="text-xs font-bold kz-gold-text kz-display">{cat.name}</span>}
+          <h1 className="kz-display font-extrabold text-2xl sm:text-4xl mt-2 mb-4 leading-snug">{product.name}</h1>
+          <div className="flex flex-wrap items-center gap-3 mb-6">
+            <span className="kz-display font-extrabold text-3xl">{formatPrice(product.price)}</span>
+            {product.oldPrice && <s className="kz-soft text-base">{formatPrice(product.oldPrice)}</s>}
+            {product.oldPrice && <span className="kz-pill px-3 py-1 rounded-full text-xs font-bold kz-display" style={{ "--tone": "var(--rust-text)" }}>وفّر {formatPrice(product.oldPrice - product.price)}</span>}
           </div>
-          <p className="kz-soft leading-7 mb-6">{product.desc}</p>
+          {product.desc && <p className="kz-soft leading-8 mb-7 whitespace-pre-line">{product.desc}</p>}
 
-          {needsVariant && (
-            <div className="mb-6">
-              {product.variants.map((v) => (
-                <div key={v.label} className="mb-3">
-                  <label className="text-sm font-bold kz-display block mb-2">{v.label}</label>
-                  <div className="flex flex-wrap gap-2">
-                    {v.options.map((opt) => (
-                      <button
-                        key={opt}
-                        onClick={() => setVariantChoice(opt)}
-                        className={`kz-chip px-4 py-1.5 rounded-full text-sm kz-focus ${variantChoice === opt ? "active" : ""}`}
-                      >
-                        {opt}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              ))}
+          {needsVariant && product.variants.map((v) => (
+            <div key={v.label} className="mb-6" role="group" aria-label={v.label}>
+              <p className="text-sm font-bold kz-display mb-2.5">{v.label}{variantChoice && <span className="kz-soft font-medium">: {variantChoice}</span>}</p>
+              <div className="flex flex-wrap gap-2">
+                {v.options.map((opt) => (
+                  <button
+                    key={opt} type="button" aria-pressed={variantChoice === opt}
+                    onClick={() => setVariantChoice(opt)}
+                    className={`kz-chip px-5 py-2.5 rounded-xl text-sm kz-focus ${variantChoice === opt ? "active" : ""}`}
+                  >
+                    {opt}
+                  </button>
+                ))}
+              </div>
             </div>
-          )}
+          ))}
 
           <div className="flex items-center gap-4 mb-6">
             <span className="text-sm font-bold kz-display">الكمية</span>
             <Stepper value={qty} onChange={setQty} />
           </div>
 
-          {!product.inStock && <p className="text-sm font-bold mb-3" style={{ color: "var(--rust)" }}>هذا المنتج غير متوفر حاليًا</p>}
-          {product.inStock && choiceMissing && <p className="text-xs mb-3" style={{ color: "var(--rust)" }}>الرجاء اختيار {product.variants[0].label} قبل المتابعة</p>}
+          {!product.inStock && <p className="text-sm font-bold mb-3 kz-rust-text">هذا المنتج غير متوفر حاليًا</p>}
+          {product.inStock && choiceMissing && <p className="text-xs mb-3 kz-rust-text">الرجاء اختيار {product.variants[0].label} قبل المتابعة</p>}
 
           <div className="flex flex-col sm:flex-row gap-3">
-            <button
-              disabled={!ready}
-              onClick={() => onOrderNow(product, qty, variantChoice)}
-              className="flex-1 py-3.5 rounded-full kz-btn-primary kz-focus disabled:opacity-40"
-            >
+            <button disabled={!ready} onClick={() => onOrderNow(product, qty, variantChoice)} className="flex-1 py-4 rounded-full kz-btn-primary kz-focus">
               اطلب الآن
             </button>
-            <button
-              disabled={!ready}
-              onClick={() => onAddToCart(product, qty, variantChoice)}
-              className="flex-1 py-3.5 rounded-full kz-btn-outline kz-focus disabled:opacity-40"
-            >
+            <button disabled={!ready} onClick={() => onAddToCart(product, qty, variantChoice)} className="flex-1 py-4 rounded-full kz-btn-outline kz-focus">
               أضف للسلة
             </button>
           </div>
+
+          <ul className="kz-surface-2 rounded-2xl mt-7 px-3 py-4 grid grid-cols-3 gap-2">
+            {ASSURANCES.map((a) => (
+              <li key={a.label} className="flex flex-col items-center text-center gap-2 text-xs font-medium leading-5">
+                <a.icon size={19} strokeWidth={1.7} className="kz-gold-text" /> {a.label}
+              </li>
+            ))}
+          </ul>
         </div>
       </div>
+
+      {related.length > 0 && (
+        <section className="mt-16">
+          <h2 className="kz-display font-extrabold text-2xl mb-6">منتجات مشابهة</h2>
+          <div className={PRODUCT_GRID}>
+            {related.map((p) => (
+              <ProductCard key={p.id} product={p} categories={categories} onOpen={onOpenProduct} onQuickOrder={onQuickOrder} />
+            ))}
+          </div>
+        </section>
+      )}
     </div>
   );
 }
@@ -851,46 +1221,58 @@ function ProductDetail({ product, categories, setView, onAddToCart, onOrderNow }
 /* ---------------------------------------------------------------
    CART DRAWER
 --------------------------------------------------------------- */
+function CartLine({ item, updateQty, removeItem }) {
+  return (
+    <div className="flex gap-3.5">
+      <img src={item.image} alt="" className={`kz-media w-[72px] h-[72px] rounded-2xl object-cover flex-shrink-0 ${item.unavailable ? "grayscale opacity-60" : ""}`} />
+      <div className="flex-1 min-w-0">
+        <div className="flex items-start justify-between gap-2">
+          <p className="kz-display font-bold text-sm line-clamp-2 leading-6">{item.name}</p>
+          <button type="button" onClick={() => removeItem(item.cartId)} className="p-1.5 -mt-0.5 rounded-lg kz-soft kz-hover kz-focus" aria-label={`حذف ${item.name}`}>
+            <Trash2 size={15} />
+          </button>
+        </div>
+        {item.variantChoice && <p className="text-xs kz-soft">{item.variantLabel}: {item.variantChoice}</p>}
+        {item.unavailable && <p className="text-xs font-bold kz-rust-text">لم يعد متوفرًا. احذفه لإتمام الطلب.</p>}
+        <div className="flex items-center justify-between mt-2">
+          <Stepper value={item.qty} onChange={(v) => updateQty(item.cartId, v)} />
+          <span className="kz-display font-bold text-sm">{formatPrice(item.price * item.qty)}</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function CartDrawer({ open, onClose, cart, updateQty, removeItem, total, goCheckout }) {
+  const ref = useDialog(open, onClose);
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-[110] flex justify-start" style={{ background: "rgba(20,16,10,0.5)" }} onMouseDown={onClose}>
-      <div className="kz-surface w-full max-w-sm h-full flex flex-col kz-fade-in" onMouseDown={(e) => e.stopPropagation()}>
-        <div className="flex items-center justify-between px-5 py-4 border-b kz-line">
-          <h3 className="kz-display font-bold text-lg flex items-center gap-2"><ShoppingCart size={18} /> سلة الطلب</h3>
-          <button onClick={onClose} className="p-1.5 rounded-full hover:bg-black/5 kz-focus"><X size={20} /></button>
+    <div className="kz-scrim fixed inset-0 z-[110] flex justify-start backdrop-blur-sm" onMouseDown={onClose}>
+      <div
+        ref={ref} role="dialog" aria-modal="true" aria-label="سلة الطلب" tabIndex={-1}
+        className="kz-surface kz-slide w-full max-w-md h-full flex flex-col outline-none" style={{ boxShadow: "var(--shadow-lg)" }}
+        onMouseDown={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-center justify-between px-6 h-[68px] border-b kz-line flex-shrink-0">
+          <h3 className="kz-display font-bold text-lg flex items-center gap-2.5"><ShoppingBag size={19} className="kz-gold-text" /> سلة الطلب</h3>
+          <button type="button" onClick={onClose} className="p-2 rounded-full kz-hover kz-focus" aria-label="إغلاق"><X size={19} /></button>
         </div>
-        <div className="flex-1 overflow-y-auto kz-scrollbar p-5">
+        <div className="flex-1 overflow-y-auto kz-scrollbar p-6">
           {cart.length === 0 ? (
             <EmptyState icon={ShoppingCart} title="سلتك فارغة" sub="أضف منتجات لتظهر هنا" />
           ) : (
-            <div className="flex flex-col gap-4">
-              {cart.map((item) => (
-                <div key={item.cartId} className="flex gap-3">
-                  <img src={item.image} alt="" className="w-16 h-16 rounded-xl object-cover" />
-                  <div className="flex-1 min-w-0">
-                    <p className="kz-display font-bold text-sm line-clamp-2">{item.name}</p>
-                    {item.variantChoice && <p className="text-xs kz-soft mt-0.5">{item.variantLabel}: {item.variantChoice}</p>}
-                    <div className="flex items-center justify-between mt-2">
-                      <Stepper value={item.qty} onChange={(v) => updateQty(item.cartId, v)} />
-                      <span className="kz-display font-bold text-sm kz-primary-text">{formatPrice(item.price * item.qty)}</span>
-                    </div>
-                  </div>
-                  <button onClick={() => removeItem(item.cartId)} className="p-1 h-fit hover:text-[var(--rust)] kz-focus" aria-label="حذف">
-                    <Trash2 size={16} />
-                  </button>
-                </div>
-              ))}
+            <div className="flex flex-col gap-6">
+              {cart.map((item) => <CartLine key={item.cartId} item={item} updateQty={updateQty} removeItem={removeItem} />)}
             </div>
           )}
         </div>
         {cart.length > 0 && (
-          <div className="border-t kz-line p-5">
-            <div className="flex items-center justify-between mb-4">
-              <span className="kz-display font-bold">الإجمالي</span>
-              <span className="kz-display font-extrabold text-lg kz-gold-text">{formatPrice(total)}</span>
+          <div className="border-t kz-line p-6">
+            <div className="flex items-center justify-between mb-5">
+              <span className="kz-soft text-sm">الإجمالي</span>
+              <span className="kz-display font-extrabold text-2xl">{formatPrice(total)}</span>
             </div>
-            <button onClick={goCheckout} className="w-full py-3.5 rounded-full kz-btn-primary kz-focus">
+            <button type="button" onClick={goCheckout} className="w-full py-4 rounded-full kz-btn-primary kz-focus">
               إتمام الطلب
             </button>
           </div>
@@ -903,6 +1285,22 @@ function CartDrawer({ open, onClose, cart, updateQty, removeItem, total, goCheck
 /* ---------------------------------------------------------------
    CHECKOUT VIEW
 --------------------------------------------------------------- */
+function CheckoutSteps({ current }) {
+  return (
+    <ol className="flex items-center justify-center gap-2 sm:gap-3 mb-10 text-xs sm:text-sm kz-display font-bold">
+      {["السلة", "البيانات", "التأكيد"].map((label, i) => (
+        <li key={label} aria-current={i === current ? "step" : undefined} className={`flex items-center gap-2 sm:gap-3 ${i > current ? "kz-soft" : ""}`}>
+          {i > 0 && <span className="w-6 sm:w-14 h-px" style={{ background: "var(--input-line)" }} />}
+          <span className={`w-7 h-7 rounded-full flex items-center justify-center text-xs ${i < current ? "kz-gold-bg" : i === current ? "kz-primary-bg" : "border kz-line"}`}>
+            {i < current ? <Check size={14} /> : (i + 1).toLocaleString("ar-EG")}
+          </span>
+          {label}
+        </li>
+      ))}
+    </ol>
+  );
+}
+
 function CheckoutView({ cart, total, updateQty, removeItem, setView, placeOrder, placing }) {
   const [form, setForm] = useState({ name: "", phone: "", governorate: "", address: "", notes: "" });
   const [errors, setErrors] = useState({});
@@ -920,79 +1318,67 @@ function CheckoutView({ cart, total, updateQty, removeItem, setView, placeOrder,
     if (Object.keys(errs).length === 0) placeOrder(form);
   };
 
+  const formRef = useRef(null);
+  useEffect(() => {
+    if (Object.keys(errors).length > 0) formRef.current?.querySelector('[aria-invalid="true"]')?.focus();
+  }, [errors]);
+
   if (cart.length === 0) {
     return (
       <div className="max-w-3xl mx-auto px-4 sm:px-6 py-16">
-        <EmptyState icon={ShoppingCart} title="سلتك فارغة" sub="أضف منتجات أولًا قبل إتمام الطلب" />
-        <div className="flex justify-center">
-          <button onClick={() => setView("products")} className="mt-4 px-6 py-3 rounded-full kz-btn-primary kz-focus">تصفح المنتجات</button>
-        </div>
+        <EmptyState icon={ShoppingCart} title="سلتك فارغة" sub="أضف منتجات أولًا قبل إتمام الطلب">
+          <button onClick={() => setView("products", null)} className="px-6 py-3 rounded-full kz-btn-primary kz-focus">تصفح المنتجات</button>
+        </EmptyState>
       </div>
     );
   }
 
   return (
-    <div className="max-w-4xl mx-auto px-4 sm:px-6 py-8 kz-fade-in grid lg:grid-cols-[1.2fr,1fr] gap-8">
-      <div>
-        <h1 className="kz-display font-extrabold text-2xl mb-6">بيانات الطلب</h1>
-        <div className="flex flex-col gap-4">
-          <div>
-            <label className="text-sm font-bold kz-display block mb-1.5">الاسم الكامل</label>
-            <input value={form.name} maxLength={100} onChange={(e) => set("name", e.target.value)} className="kz-input w-full rounded-xl px-4 py-2.5 text-sm kz-focus" placeholder="مثال: أحمد محمد" />
-            {errors.name && <p className="text-xs mt-1" style={{ color: "var(--rust)" }}>{errors.name}</p>}
+    <div className="max-w-5xl mx-auto px-4 sm:px-6 py-10 kz-fade-in">
+      <CheckoutSteps current={1} />
+      <div className="grid lg:grid-cols-[1.25fr_1fr] gap-6 lg:gap-8 items-start">
+        <form ref={formRef} noValidate onSubmit={(e) => { e.preventDefault(); submit(); }} className="kz-card p-5 sm:p-8">
+          <h1 className="kz-display font-extrabold text-2xl mb-1.5">بيانات الطلب</h1>
+          <p className="kz-soft text-sm mb-7">الدفع عند الاستلام. سنتواصل معك لتأكيد الطلب قبل الشحن.</p>
+          <div className="flex flex-col gap-5">
+            <Field label="الاسم الكامل" error={errors.name}>
+              {(field) => <input {...field} name="name" autoComplete="name" maxLength={100} value={form.name} onChange={(e) => set("name", e.target.value)} className={INPUT} placeholder="مثال: أحمد محمد" />}
+            </Field>
+            <div className="grid sm:grid-cols-2 gap-5">
+              <Field label="رقم الهاتف" error={errors.phone}>
+                {(field) => <input {...field} name="phone" type="tel" autoComplete="tel-national" inputMode="tel" dir="ltr" value={form.phone} onChange={(e) => set("phone", e.target.value)} className={INPUT} placeholder="01012345678" />}
+              </Field>
+              <Field label="المحافظة" error={errors.governorate}>
+                {(field) => (
+                  <select {...field} name="governorate" value={form.governorate} onChange={(e) => set("governorate", e.target.value)} className={INPUT}>
+                    <option value="">اختر المحافظة</option>
+                    {GOVERNORATES.map((g) => <option key={g} value={g}>{g}</option>)}
+                  </select>
+                )}
+              </Field>
+            </div>
+            <Field label="العنوان بالتفصيل" error={errors.address}>
+              {(field) => <textarea {...field} name="address" autoComplete="street-address" maxLength={300} rows={3} value={form.address} onChange={(e) => set("address", e.target.value)} className={`${INPUT} resize-none`} placeholder="الحي، الشارع، رقم العمارة..." />}
+            </Field>
+            <Field label="ملاحظات (اختياري)">
+              {(field) => <textarea {...field} name="notes" maxLength={500} rows={2} value={form.notes} onChange={(e) => set("notes", e.target.value)} className={`${INPUT} resize-none`} placeholder="أي تفاصيل إضافية..." />}
+            </Field>
+            <button type="submit" disabled={placing} className="mt-1 py-4 rounded-full kz-btn-primary kz-focus flex items-center justify-center gap-2">
+              {placing && <Spinner />} {placing ? "جارٍ إرسال الطلب..." : "تأكيد الطلب"}
+            </button>
           </div>
-          <div>
-            <label className="text-sm font-bold kz-display block mb-1.5">رقم الهاتف</label>
-            <input value={form.phone} onChange={(e) => set("phone", e.target.value)} className="kz-input w-full rounded-xl px-4 py-2.5 text-sm kz-focus" placeholder="01012345678" dir="ltr" />
-            {errors.phone && <p className="text-xs mt-1" style={{ color: "var(--rust)" }}>{errors.phone}</p>}
-          </div>
-          <div>
-            <label className="text-sm font-bold kz-display block mb-1.5">المحافظة</label>
-            <select value={form.governorate} onChange={(e) => set("governorate", e.target.value)} className="kz-input w-full rounded-xl px-4 py-2.5 text-sm kz-focus">
-              <option value="">اختر المحافظة</option>
-              {GOVERNORATES.map((g) => <option key={g} value={g}>{g}</option>)}
-            </select>
-            {errors.governorate && <p className="text-xs mt-1" style={{ color: "var(--rust)" }}>{errors.governorate}</p>}
-          </div>
-          <div>
-            <label className="text-sm font-bold kz-display block mb-1.5">العنوان بالتفصيل</label>
-            <textarea value={form.address} maxLength={300} onChange={(e) => set("address", e.target.value)} rows={3} className="kz-input w-full rounded-xl px-4 py-2.5 text-sm kz-focus resize-none" placeholder="الحي، الشارع، رقم العمارة..." />
-            {errors.address && <p className="text-xs mt-1" style={{ color: "var(--rust)" }}>{errors.address}</p>}
-          </div>
-          <div>
-            <label className="text-sm font-bold kz-display block mb-1.5">ملاحظات (اختياري)</label>
-            <textarea value={form.notes} maxLength={500} onChange={(e) => set("notes", e.target.value)} rows={2} className="kz-input w-full rounded-xl px-4 py-2.5 text-sm kz-focus resize-none" placeholder="أي تفاصيل إضافية..." />
-          </div>
-          <button onClick={submit} disabled={placing} className="mt-2 py-3.5 rounded-full kz-btn-primary kz-focus disabled:opacity-60 flex items-center justify-center gap-2">
-            {placing && <Spinner />} {placing ? "جارٍ إرسال الطلب..." : "تأكيد الطلب"}
-          </button>
-        </div>
-      </div>
+        </form>
 
-      <div>
-        <div className="kz-card p-5 sticky top-24">
-          <p className="kz-display font-bold mb-4">ملخص الطلب</p>
-          <div className="flex flex-col gap-4 max-h-80 overflow-y-auto kz-scrollbar pl-1">
-            {cart.map((item) => (
-              <div key={item.cartId} className="flex gap-3">
-                <img src={item.image} alt="" className="w-14 h-14 rounded-lg object-cover" />
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm font-bold line-clamp-1">{item.name}</p>
-                  {item.variantChoice && <p className="text-xs kz-soft">{item.variantChoice}</p>}
-                  <div className="flex items-center justify-between mt-1">
-                    <Stepper value={item.qty} onChange={(v) => updateQty(item.cartId, v)} />
-                    <span className="text-sm font-bold kz-primary-text">{formatPrice(item.price * item.qty)}</span>
-                  </div>
-                </div>
-                <button onClick={() => removeItem(item.cartId)} className="p-1 h-fit hover:text-[var(--rust)] kz-focus"><Trash2 size={15} /></button>
-              </div>
-            ))}
+        <aside className="kz-card p-5 sm:p-6 lg:sticky lg:top-24" aria-label="ملخص الطلب">
+          <p className="kz-display font-bold text-lg mb-5">ملخص الطلب</p>
+          <div className="flex flex-col gap-5 max-h-[22rem] overflow-y-auto kz-scrollbar pl-2">
+            {cart.map((item) => <CartLine key={item.cartId} item={item} updateQty={updateQty} removeItem={removeItem} />)}
           </div>
-          <div className="border-t kz-line mt-4 pt-4 flex items-center justify-between">
-            <span className="font-bold kz-display">الإجمالي</span>
-            <span className="kz-display font-extrabold kz-gold-text text-lg">{formatPrice(total)}</span>
+          <div className="border-t kz-line mt-5 pt-5 flex items-center justify-between">
+            <span className="kz-soft text-sm">الإجمالي</span>
+            <span className="kz-display font-extrabold text-2xl">{formatPrice(total)}</span>
           </div>
-        </div>
+        </aside>
       </div>
     </div>
   );
@@ -1001,35 +1387,71 @@ function CheckoutView({ cart, total, updateQty, removeItem, setView, placeOrder,
 /* ---------------------------------------------------------------
    ORDER SUCCESS VIEW
 --------------------------------------------------------------- */
+/** The clipboard API only exists on https and localhost, so fall back to a temporary text field. */
+async function copyText(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    const field = document.createElement("textarea");
+    field.value = text;
+    field.style.cssText = "position:fixed;opacity:0";
+    document.body.append(field);
+    field.select();
+    const copied = document.execCommand("copy");
+    field.remove();
+    return copied;
+  }
+}
+
 function OrderSuccess({ order, setView }) {
+  const [copied, setCopied] = useState(false);
   if (!order) return null;
-  const waText = encodeURIComponent(
-    `مرحبًا كنوز، لدي طلب رقم ${order.id} باسم ${order.customer.name}. أريد تأكيد التفاصيل.`
-  );
+  const copy = async () => {
+    if (!await copyText(order.id)) return;
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
+  const waText = `مرحبًا كنوز، لدي طلب رقم ${order.id} باسم ${order.customer.name}. أريد تأكيد التفاصيل.`;
   return (
-    <div className="max-w-lg mx-auto px-4 sm:px-6 py-16 text-center kz-fade-in">
-      <div className="w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-5" style={{ background: "var(--primary-tint)" }}>
-        <Check size={28} className="kz-primary-text" />
-      </div>
-      <h1 className="kz-display font-extrabold text-2xl mb-2">تم استلام طلبك بنجاح</h1>
-      <p className="kz-soft text-sm mb-1">رقم الطلب</p>
-      <p className="kz-display font-extrabold text-xl kz-gold-text mb-4">{order.id}</p>
-      {/* As saved by the store, so any mistake is easy to spot. */}
-      <div className="kz-card p-4 mb-6 text-sm text-right leading-7">
-        <p><span className="kz-soft">الإجمالي: </span><span className="font-bold">{formatPrice(order.total)}</span></p>
-        <p><span className="kz-soft">الهاتف: </span><span dir="ltr">{order.customer.phone}</span></p>
-        <p><span className="kz-soft">العنوان: </span>{order.customer.governorate} — {order.customer.address}</p>
-      </div>
-      <p className="kz-soft text-sm leading-6 mb-8">
-        سيتواصل معك فريق كنوز قريبًا لتأكيد الطلب. يمكنك أيضًا تأكيد طلبك مباشرة عبر واتساب.
-      </p>
-      <div className="flex flex-col sm:flex-row gap-3 justify-center">
-        <a href={`https://wa.me/${STORE_WHATSAPP}?text=${waText}`} target="_blank" rel="noreferrer" className="flex items-center justify-center gap-2 px-6 py-3.5 rounded-full kz-btn-whatsapp kz-focus">
-          <MessageCircle size={17} /> تأكيد عبر واتساب
-        </a>
-        <button onClick={() => setView("home")} className="px-6 py-3.5 rounded-full kz-btn-outline kz-focus">
-          العودة للرئيسية
-        </button>
+    <div className="max-w-xl mx-auto px-4 sm:px-6 py-10 kz-fade-in">
+      <CheckoutSteps current={2} />
+      <div className="kz-card p-6 sm:p-10 text-center">
+        <div className="kz-pill kz-pop w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-5" style={{ "--tone": "var(--green)" }}>
+          <Check size={28} />
+        </div>
+        <h1 className="kz-display font-extrabold text-2xl sm:text-3xl mb-2">تم استلام طلبك بنجاح</h1>
+        <p className="kz-soft text-sm leading-7 mb-7">
+          سيتواصل معك فريق كنوز قريبًا لتأكيد الطلب. يمكنك أيضًا تأكيد طلبك مباشرة عبر واتساب.
+        </p>
+        <div className="kz-surface-2 rounded-2xl p-5 mb-5">
+          <p className="kz-soft text-xs mb-1">رقم الطلب</p>
+          <p className="kz-display font-extrabold text-3xl kz-gold-text mb-3" dir="ltr">{order.id}</p>
+          <button type="button" onClick={copy} className="kz-chip px-4 py-2 rounded-full text-xs kz-focus inline-flex items-center gap-1.5">
+            {copied ? <Check size={14} /> : <Copy size={14} />} <span aria-live="polite">{copied ? "تم النسخ" : "نسخ رقم الطلب"}</span>
+          </button>
+        </div>
+        {/* As saved by the store, so any mistake is easy to spot. */}
+        <dl className="text-sm text-right mb-8">
+          {[
+            ["الإجمالي", formatPrice(order.total)],
+            ["الاسم", order.customer.name],
+            ["الهاتف", <span key="phone" dir="ltr">{order.customer.phone}</span>],
+            ["العنوان", `${order.customer.governorate} — ${order.customer.address}`],
+          ].map(([label, value]) => (
+            <div key={label} className="flex justify-between gap-6 py-3 border-b kz-line last:border-0">
+              <dt className="kz-soft">{label}</dt><dd className="font-bold text-left break-words min-w-0">{value}</dd>
+            </div>
+          ))}
+        </dl>
+        <div className="flex flex-col sm:flex-row gap-3">
+          <a href={whatsappLink(waText)} target="_blank" rel="noreferrer" className="flex-1 flex items-center justify-center gap-2 px-5 py-3.5 rounded-full kz-btn-whatsapp">
+            <MessageCircle size={17} /> تأكيد عبر واتساب
+          </a>
+          <button onClick={() => setView("home")} className="flex-1 px-5 py-3.5 rounded-full kz-btn-outline kz-focus">
+            العودة للرئيسية
+          </button>
+        </div>
       </div>
     </div>
   );
@@ -1039,25 +1461,28 @@ function OrderSuccess({ order, setView }) {
    CONTACT VIEW
 --------------------------------------------------------------- */
 function ContactView() {
+  const card = "kz-card kz-lift p-7 flex flex-col items-center gap-3";
+  const icon = "w-12 h-12 rounded-2xl flex items-center justify-center kz-gold-text";
+  const tint = { background: "var(--gold-tint)" };
   return (
-    <div className="max-w-3xl mx-auto px-4 sm:px-6 py-14 kz-fade-in text-center">
-      <h1 className="kz-display font-extrabold text-3xl mb-3">تواصل معنا</h1>
+    <div className="max-w-3xl mx-auto px-4 sm:px-6 py-16 kz-fade-in text-center">
+      <h1 className="kz-display font-extrabold text-3xl sm:text-4xl mb-3">تواصل معنا</h1>
       <p className="kz-soft mb-10 max-w-md mx-auto leading-7">
         فريق كنوز جاهز للرد على استفساراتك ومساعدتك في اختيار كنوز بيتك.
       </p>
-      <div className="grid sm:grid-cols-3 gap-5">
-        <a href={`https://wa.me/${STORE_WHATSAPP}`} target="_blank" rel="noreferrer" className="kz-card p-6 flex flex-col items-center gap-3 hover:shadow-md transition-shadow kz-focus">
-          <MessageCircle size={24} className="kz-primary-text" />
+      <div className="grid sm:grid-cols-3 gap-4 sm:gap-5">
+        <a href={`https://wa.me/${STORE_WHATSAPP}`} target="_blank" rel="noreferrer" className={card}>
+          <span className={icon} style={tint}><MessageCircle size={22} /></span>
           <span className="kz-display font-bold text-sm">واتساب</span>
           <span className="text-xs kz-soft" dir="ltr">+20 100 123 4567</span>
         </a>
-        <a href="tel:01001234567" className="kz-card p-6 flex flex-col items-center gap-3 hover:shadow-md transition-shadow kz-focus">
-          <Phone size={24} className="kz-primary-text" />
+        <a href="tel:01001234567" className={card}>
+          <span className={icon} style={tint}><Phone size={22} /></span>
           <span className="kz-display font-bold text-sm">اتصال مباشر</span>
           <span className="text-xs kz-soft" dir="ltr">01001234567</span>
         </a>
-        <div className="kz-card p-6 flex flex-col items-center gap-3">
-          <MapPin size={24} className="kz-primary-text" />
+        <div className={card}>
+          <span className={icon} style={tint}><MapPin size={22} /></span>
           <span className="kz-display font-bold text-sm">الموقع</span>
           <span className="text-xs kz-soft">الفيوم، مصر</span>
         </div>
@@ -1172,74 +1597,69 @@ function ProductForm({ open, onClose, onSave, categories, initial, adminApi }) {
 
   return (
     <Modal open={open} onClose={onClose} title={initial ? "تعديل منتج" : "إضافة منتج جديد"} wide>
-      <div className="grid sm:grid-cols-2 gap-4">
-        <div className="sm:col-span-2">
-          <label className="text-sm font-bold kz-display block mb-1.5">اسم المنتج</label>
-          <input value={form.name} onChange={(e) => set("name", e.target.value)} className="kz-input w-full rounded-xl px-4 py-2.5 text-sm kz-focus" />
-        </div>
-        <div>
-          <label className="text-sm font-bold kz-display block mb-1.5">الفئة</label>
-          <select value={form.categoryId} onChange={(e) => set("categoryId", e.target.value)} className="kz-input w-full rounded-xl px-4 py-2.5 text-sm kz-focus">
-            {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-          </select>
-        </div>
+      <div className="grid sm:grid-cols-2 gap-5">
+        <Field label="اسم المنتج" className="sm:col-span-2">
+          {(field) => <input {...field} maxLength={150} value={form.name} onChange={(e) => set("name", e.target.value)} className={INPUT} />}
+        </Field>
+        <Field label="الفئة">
+          {(field) => (
+            <select {...field} value={form.categoryId} onChange={(e) => set("categoryId", e.target.value)} className={INPUT}>
+              {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+            </select>
+          )}
+        </Field>
         <div className="grid grid-cols-2 gap-3">
-          <div>
-            <label className="text-sm font-bold kz-display block mb-1.5">السعر</label>
-            <input type="number" value={form.price} onChange={(e) => set("price", e.target.value)} className="kz-input w-full rounded-xl px-4 py-2.5 text-sm kz-focus" />
-          </div>
-          <div>
-            <label className="text-sm font-bold kz-display block mb-1.5">السعر قبل الخصم</label>
-            <input type="number" value={form.oldPrice} onChange={(e) => set("oldPrice", e.target.value)} className="kz-input w-full rounded-xl px-4 py-2.5 text-sm kz-focus" placeholder="اختياري" />
-          </div>
+          <Field label="السعر">
+            {(field) => <input {...field} type="number" min="0" step="0.01" value={form.price} onChange={(e) => set("price", e.target.value)} className={INPUT} />}
+          </Field>
+          <Field label="السعر قبل الخصم">
+            {(field) => <input {...field} type="number" min="0" step="0.01" value={form.oldPrice} onChange={(e) => set("oldPrice", e.target.value)} className={INPUT} placeholder="اختياري" />}
+          </Field>
         </div>
-        <div className="sm:col-span-2">
-          <label className="text-sm font-bold kz-display block mb-1.5">الوصف</label>
-          <textarea value={form.desc} onChange={(e) => set("desc", e.target.value)} rows={3} className="kz-input w-full rounded-xl px-4 py-2.5 text-sm kz-focus resize-none" />
-        </div>
-        <div>
-          <label className="text-sm font-bold kz-display block mb-1.5">اسم المتغيّر (اختياري)</label>
-          <input value={form.variantLabel} onChange={(e) => set("variantLabel", e.target.value)} placeholder="مثال: المقاس" className="kz-input w-full rounded-xl px-4 py-2.5 text-sm kz-focus" />
-        </div>
-        <div>
-          <label className="text-sm font-bold kz-display block mb-1.5">خيارات المتغيّر (افصل بفاصلة)</label>
-          <input value={form.variantOptions} onChange={(e) => set("variantOptions", e.target.value)} placeholder="صغير، متوسط، كبير" className="kz-input w-full rounded-xl px-4 py-2.5 text-sm kz-focus" />
-        </div>
+        <Field label="الوصف" className="sm:col-span-2">
+          {(field) => <textarea {...field} maxLength={2000} value={form.desc} onChange={(e) => set("desc", e.target.value)} rows={3} className={`${INPUT} resize-none`} />}
+        </Field>
+        <Field label="اسم المتغيّر (اختياري)">
+          {(field) => <input {...field} maxLength={60} value={form.variantLabel} onChange={(e) => set("variantLabel", e.target.value)} placeholder="مثال: المقاس" className={INPUT} />}
+        </Field>
+        <Field label="خيارات المتغيّر (افصل بفاصلة)">
+          {(field) => <input {...field} value={form.variantOptions} onChange={(e) => set("variantOptions", e.target.value)} placeholder="صغير، متوسط، كبير" className={INPUT} />}
+        </Field>
 
         <div className="sm:col-span-2">
-          <label className="text-sm font-bold kz-display block mb-2">صور المنتج</label>
-          <div className="flex flex-wrap gap-3 mb-3">
+          <p className="text-sm font-bold kz-display mb-2">صور المنتج</p>
+          <div className="flex flex-wrap items-center gap-3">
             {form.images.map((im, i) => (
-              <div key={i} className="relative w-20 h-20 rounded-xl overflow-hidden border kz-line">
+              <div key={i} className="kz-media relative w-[88px] h-[88px] rounded-2xl overflow-hidden border kz-line">
                 <img src={im} alt="" className="w-full h-full object-cover" />
-                <button onClick={() => removeImage(i)} className="absolute top-0.5 left-0.5 bg-black/60 text-white rounded-full p-0.5"><X size={12} /></button>
+                <button type="button" onClick={() => removeImage(i)} aria-label="حذف الصورة" className="absolute top-1 left-1 rounded-full p-1 kz-focus" style={{ background: "rgba(0,0,0,.7)", color: "#fff" }}><X size={13} /></button>
               </div>
             ))}
-            <button onClick={() => fileRef.current?.click()} className="w-20 h-20 rounded-xl border-2 border-dashed kz-line flex flex-col items-center justify-center gap-1 hover:bg-black/5 kz-focus">
-              <Upload size={16} className="kz-soft" />
-              <span className="text-[10px] kz-soft">رفع صورة</span>
+            <button type="button" onClick={() => fileRef.current?.click()} className="w-[88px] h-[88px] rounded-2xl border border-dashed flex flex-col items-center justify-center gap-1.5 kz-hover kz-focus kz-soft" style={{ borderColor: "var(--input-line)" }}>
+              <Upload size={17} />
+              <span className="text-[11px] font-medium">رفع صورة</span>
             </button>
             {uploading > 0 && (
               <span className="flex items-center gap-2 text-xs kz-soft"><Spinner /> جارٍ رفع الصور ({uploading.toLocaleString("ar-EG")})</span>
             )}
             <input ref={fileRef} type="file" accept={IMAGE_TYPES.join(",")} multiple hidden onChange={handleFiles} />
           </div>
+          <p className="text-xs kz-soft mt-2">JPG أو PNG أو WebP، حتى 5 ميجابايت للصورة.</p>
         </div>
 
-        <label className="flex items-center gap-2 text-sm font-medium">
-          <input type="checkbox" checked={form.featured} onChange={(e) => set("featured", e.target.checked)} /> منتج مميز (يظهر في الرئيسية)
-        </label>
-        <label className="flex items-center gap-2 text-sm font-medium">
-          <input type="checkbox" checked={form.inStock} onChange={(e) => set("inStock", e.target.checked)} /> متوفر بالمخزون
-        </label>
+        {[["featured", "منتج مميز (يظهر في الرئيسية)"], ["inStock", "متوفر بالمخزون"]].map(([key, label]) => (
+          <label key={key} className="kz-surface-2 flex items-center gap-3 text-sm font-medium px-4 py-3 rounded-xl">
+            <input type="checkbox" checked={form[key]} onChange={(e) => set(key, e.target.checked)} className="w-4 h-4 kz-focus" style={{ accentColor: "var(--primary)" }} /> {label}
+          </label>
+        ))}
       </div>
 
-      {error && <p role="alert" className="text-sm mt-4" style={{ color: "var(--rust)" }}>{error}</p>}
-      <div className="flex gap-3 mt-6">
-        <button onClick={submit} disabled={saving || uploading > 0} className="flex-1 py-3 rounded-full kz-btn-primary kz-focus disabled:opacity-60 flex items-center justify-center gap-2">
+      {error && <p role="alert" className="text-sm mt-5 kz-rust-text">{error}</p>}
+      <div className="flex gap-3 mt-7">
+        <button type="button" onClick={submit} disabled={saving || uploading > 0} className="flex-1 py-3.5 rounded-full kz-btn-primary kz-focus flex items-center justify-center gap-2">
           {saving && <Spinner />} حفظ المنتج
         </button>
-        <button onClick={onClose} className="flex-1 py-3 rounded-full kz-btn-outline kz-focus">إلغاء</button>
+        <button type="button" onClick={onClose} className="flex-1 py-3.5 rounded-full kz-btn-outline kz-focus">إلغاء</button>
       </div>
     </Modal>
   );
@@ -1259,44 +1679,41 @@ function AdminOverview({ adminApi }) {
   };
   useEffect(load, [adminApi]);
 
-  if (state.loading) return <LoadingBlock />;
+  if (state.loading) return <ListSkeleton />;
   if (state.error) return <LoadError message={errorMessage(state.error)} onRetry={load} />;
 
   const { stats, latest } = state;
   const cards = [
-    { label: "إجمالي المنتجات", value: stats.productCount.toLocaleString("ar-EG"), icon: Package },
-    { label: "إجمالي الطلبات", value: stats.orderCount.toLocaleString("ar-EG"), icon: ClipboardList },
-    { label: "طلبات جديدة", value: stats.newOrderCount.toLocaleString("ar-EG"), icon: Sparkles },
-    { label: "إجمالي المبيعات", value: formatPrice(stats.revenue), icon: Wallet },
+    { label: "إجمالي المبيعات", value: formatPrice(stats.revenue), hint: "بدون الطلبات الملغية", icon: Wallet, tone: "var(--gold-text)" },
+    { label: "طلبات جديدة", value: stats.newOrderCount.toLocaleString("ar-EG"), hint: "في انتظار التأكيد", icon: Sparkles, tone: "var(--blue)" },
+    { label: "إجمالي الطلبات", value: stats.orderCount.toLocaleString("ar-EG"), hint: "كل الحالات", icon: ClipboardList, tone: "var(--purple)" },
+    { label: "إجمالي المنتجات", value: stats.productCount.toLocaleString("ar-EG"), hint: "معروضة في المتجر", icon: Package, tone: "var(--green)" },
   ];
   return (
     <div>
-      <h2 className="kz-display font-extrabold text-xl mb-5">نظرة عامة</h2>
-      <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-        {cards.map((c, i) => (
-          <div key={i} className="kz-card p-5">
-            <span className="w-10 h-10 rounded-xl flex items-center justify-center mb-3" style={{ background: "var(--primary-tint)" }}>
-              <c.icon size={18} className="kz-primary-text" />
-            </span>
-            <p className="text-xs kz-soft mb-1">{c.label}</p>
-            <p className="kz-display font-extrabold text-xl">{c.value}</p>
+      <h2 className="kz-display font-extrabold text-2xl mb-6">نظرة عامة</h2>
+      <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4 mb-6">
+        {cards.map((c) => (
+          <div key={c.label} className="kz-card p-4 sm:p-5">
+            <div className="flex items-center justify-between gap-2 mb-4">
+              <p className="text-xs sm:text-sm kz-soft font-medium">{c.label}</p>
+              <span className="kz-pill w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0" style={{ "--tone": c.tone }}><c.icon size={16} /></span>
+            </div>
+            <p className="kz-display font-extrabold text-xl sm:text-2xl leading-tight mb-1">{c.value}</p>
+            <p className="text-xs kz-soft">{c.hint}</p>
           </div>
         ))}
       </div>
-      <div className="kz-card p-5">
-        <p className="kz-display font-bold mb-4">أحدث الطلبات</p>
+      <div className="kz-card p-5 sm:p-6">
+        <p className="kz-display font-bold mb-3">أحدث الطلبات</p>
         {latest.length === 0 ? (
-          <p className="text-sm kz-soft">لا توجد طلبات بعد</p>
-        ) : (
-          <div className="flex flex-col gap-3">
-            {latest.map((o) => (
-              <div key={o.id} className="flex items-center justify-between text-sm border-b kz-line pb-3 last:border-0 last:pb-0">
-                <span className="font-bold">{o.id} — {o.customer.name}</span>
-                <StatusPill status={o.status} />
-              </div>
-            ))}
+          <p className="text-sm kz-soft py-4">لا توجد طلبات بعد</p>
+        ) : latest.map((o) => (
+          <div key={o.id} className="flex items-center justify-between gap-3 text-sm border-b kz-line py-3.5 last:border-0 last:pb-0">
+            <span className="min-w-0 flex flex-wrap items-baseline gap-x-3"><span className="font-bold kz-display">{o.id}</span><span className="kz-soft truncate">{o.customer.name}</span></span>
+            <span className="flex items-center gap-3"><span className="hidden sm:inline font-bold">{formatPrice(o.total)}</span><StatusPill status={o.status} /></span>
           </div>
-        )}
+        ))}
       </div>
     </div>
   );
@@ -1306,55 +1723,69 @@ function AdminProducts({ products, categories, adminApi, onSave, onDelete }) {
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState(null);
   const [confirmDelete, setConfirmDelete] = useState(null);
+  const [query, setQuery] = useState("");
+  const shown = products.filter((p) => p.name.toLowerCase().includes(query.trim().toLowerCase()));
+  const iconButton = "p-2.5 rounded-xl kz-hover kz-focus";
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-5">
-        <h2 className="kz-display font-extrabold text-xl">المنتجات</h2>
-        <button onClick={() => { setEditing(null); setFormOpen(true); }} className="flex items-center gap-1.5 px-4 py-2.5 rounded-full kz-btn-primary text-sm kz-focus">
+      <div className="flex flex-wrap items-center gap-3 mb-6">
+        <h2 className="kz-display font-extrabold text-2xl ml-auto">المنتجات</h2>
+        <div className="relative w-full sm:w-64 order-last sm:order-none">
+          <Search size={16} className="absolute right-4 top-1/2 -translate-y-1/2 kz-soft pointer-events-none" />
+          <input type="search" aria-label="ابحث باسم المنتج" placeholder="ابحث باسم المنتج" value={query} onChange={(e) => setQuery(e.target.value)} className="kz-input w-full rounded-full py-2.5 pr-10 pl-4 text-sm kz-focus" />
+        </div>
+        <button onClick={() => { setEditing(null); setFormOpen(true); }} className="flex items-center gap-1.5 px-5 py-2.5 rounded-full kz-btn-primary text-sm kz-focus">
           <PlusCircle size={16} /> إضافة منتج
         </button>
       </div>
-      <div className="kz-card overflow-x-auto">
-        <table className="w-full text-sm min-w-[600px]">
-          <thead>
-            <tr className="border-b kz-line text-right kz-soft">
-              <th className="p-4 font-medium">المنتج</th>
-              <th className="p-4 font-medium">الفئة</th>
-              <th className="p-4 font-medium">السعر</th>
-              <th className="p-4 font-medium">الحالة</th>
-              <th className="p-4 font-medium">إجراءات</th>
-            </tr>
-          </thead>
-          <tbody>
-            {products.map((p) => {
-              const cat = categories.find((c) => c.id === p.categoryId);
-              return (
-                <tr key={p.id} className="border-b kz-line last:border-0">
-                  <td className="p-4">
+
+      {shown.length === 0 ? (
+        <div className="kz-card">
+          {products.length === 0
+            ? <EmptyState icon={Package} title="لا توجد منتجات بعد" sub="أضف فئة أولًا، ثم أضف أول منتج" />
+            : <EmptyState icon={PackageSearch} title="لا توجد نتائج" sub="لا يوجد منتج بهذا الاسم" />}
+        </div>
+      ) : (
+        <div className="kz-card overflow-x-auto kz-scrollbar">
+          <table className="w-full text-sm min-w-[620px]">
+            <thead>
+              <tr className="kz-surface-2 text-right kz-soft text-xs">
+                {["المنتج", "الفئة", "السعر", "الحالة", "إجراءات"].map((h) => <th key={h} className="px-5 py-3.5 font-bold">{h}</th>)}
+              </tr>
+            </thead>
+            <tbody>
+              {shown.map((p) => (
+                <tr key={p.id} className="border-t kz-line kz-hover">
+                  <td className="px-5 py-3.5">
                     <div className="flex items-center gap-3">
-                      <img src={productImage(p)} alt="" className="w-11 h-11 rounded-lg object-cover" />
-                      <span className="font-bold line-clamp-1 max-w-[180px]">{p.name}</span>
+                      <img src={productImage(p)} alt="" className="kz-media w-12 h-12 rounded-xl object-cover" />
+                      <span className="font-bold line-clamp-2 max-w-[220px]">{p.name}</span>
                     </div>
                   </td>
-                  <td className="p-4 kz-soft">{cat?.name}</td>
-                  <td className="p-4 font-bold kz-primary-text">{formatPrice(p.price)}</td>
-                  <td className="p-4">
-                    {p.inStock ? <Badge tone="primary">متوفر</Badge> : <Badge tone="rust">غير متوفر</Badge>}
-                    {p.featured && <span className="mr-1"><Badge tone="gold">مميز</Badge></span>}
+                  <td className="px-5 py-3.5 kz-soft">{categories.find((c) => c.id === p.categoryId)?.name}</td>
+                  <td className="px-5 py-3.5">
+                    <span className="font-bold whitespace-nowrap">{formatPrice(p.price)}</span>
+                    {p.oldPrice && <s className="block text-xs kz-soft whitespace-nowrap">{formatPrice(p.oldPrice)}</s>}
                   </td>
-                  <td className="p-4">
-                    <div className="flex gap-2">
-                      <button onClick={() => { setEditing(p); setFormOpen(true); }} className="p-2 rounded-lg hover:bg-black/5 kz-focus" aria-label="تعديل"><Pencil size={15} /></button>
-                      <button onClick={() => setConfirmDelete(p)} className="p-2 rounded-lg hover:bg-black/5 kz-focus" aria-label="حذف" style={{ color: "var(--rust)" }}><Trash2 size={15} /></button>
+                  <td className="px-5 py-3.5">
+                    <div className="flex flex-wrap gap-1.5">
+                      <span className="kz-pill px-2.5 py-1 rounded-full text-xs font-bold kz-display whitespace-nowrap" style={{ "--tone": p.inStock ? "var(--green)" : "var(--rust-text)" }}>{p.inStock ? "متوفر" : "غير متوفر"}</span>
+                      {p.featured && <span className="kz-pill px-2.5 py-1 rounded-full text-xs font-bold kz-display" style={{ "--tone": "var(--gold-text)" }}>مميز</span>}
+                    </div>
+                  </td>
+                  <td className="px-5 py-3.5">
+                    <div className="flex gap-1">
+                      <button onClick={() => { setEditing(p); setFormOpen(true); }} className={iconButton} aria-label={`تعديل ${p.name}`}><Pencil size={15} /></button>
+                      <button onClick={() => setConfirmDelete(p)} className={`${iconButton} kz-rust-text`} aria-label={`حذف ${p.name}`}><Trash2 size={15} /></button>
                     </div>
                   </td>
                 </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
 
       <ProductForm
         open={formOpen}
@@ -1366,10 +1797,10 @@ function AdminProducts({ products, categories, adminApi, onSave, onDelete }) {
       />
 
       <Modal open={!!confirmDelete} onClose={() => setConfirmDelete(null)} title="تأكيد الحذف">
-        <p className="text-sm kz-soft mb-5">هل أنت متأكد من حذف "{confirmDelete?.name}"؟ لا يمكن التراجع عن هذا الإجراء.</p>
+        <p className="text-sm kz-soft leading-7 mb-6">هل أنت متأكد من حذف &quot;{confirmDelete?.name}&quot;؟ لا يمكن التراجع عن هذا الإجراء.</p>
         <div className="flex gap-3">
-          <button onClick={() => { onDelete(confirmDelete.id); setConfirmDelete(null); }} className="flex-1 py-2.5 rounded-full text-sm font-bold text-white" style={{ background: "var(--rust)" }}>حذف</button>
-          <button onClick={() => setConfirmDelete(null)} className="flex-1 py-2.5 rounded-full kz-btn-outline text-sm">إلغاء</button>
+          <button onClick={() => { onDelete(confirmDelete.id); setConfirmDelete(null); }} className="flex-1 py-3 rounded-full kz-btn-danger text-sm kz-focus">حذف</button>
+          <button onClick={() => setConfirmDelete(null)} className="flex-1 py-3 rounded-full kz-btn-outline text-sm kz-focus">إلغاء</button>
         </div>
       </Modal>
     </div>
@@ -1380,44 +1811,48 @@ function AdminCategories({ categories, products, onAdd, onRename, onDelete }) {
   const [newName, setNewName] = useState("");
   const [renaming, setRenaming] = useState(null);
   const [renameValue, setRenameValue] = useState("");
+  const iconButton = "p-2.5 rounded-xl kz-hover kz-focus";
+
+  const add = async (e) => {
+    e.preventDefault();
+    if (newName.trim() && await onAdd(newName.trim())) setNewName("");
+  };
+  const rename = (e) => {
+    e.preventDefault();
+    if (renameValue.trim()) onRename(renaming, renameValue.trim());
+    setRenaming(null);
+  };
 
   return (
     <div>
-      <h2 className="kz-display font-extrabold text-xl mb-5">الفئات</h2>
-      <div className="kz-card p-5 mb-5">
-        <p className="text-sm font-bold kz-display mb-2">إضافة فئة جديدة</p>
+      <h2 className="kz-display font-extrabold text-2xl mb-6">الفئات</h2>
+      <form onSubmit={add} className="kz-card p-5 mb-5">
+        <label htmlFor="new-category" className="text-sm font-bold kz-display block mb-2">إضافة فئة جديدة</label>
         <div className="flex gap-2">
-          <input value={newName} maxLength={60} onChange={(e) => setNewName(e.target.value)} placeholder="اسم الفئة" className="kz-input flex-1 rounded-xl px-4 py-2.5 text-sm kz-focus" />
-          <button onClick={async () => { if (newName.trim() && await onAdd(newName.trim())) setNewName(""); }} className="px-5 py-2.5 rounded-xl kz-btn-primary text-sm kz-focus">إضافة</button>
+          <input id="new-category" value={newName} maxLength={60} onChange={(e) => setNewName(e.target.value)} placeholder="اسم الفئة" className={`${INPUT} flex-1 min-w-0`} />
+          <button type="submit" className="px-6 rounded-xl kz-btn-primary text-sm kz-focus">إضافة</button>
         </div>
-      </div>
-      <div className="flex flex-col gap-3">
+      </form>
+      {categories.length === 0 && <div className="kz-card"><EmptyState icon={LayoutGrid} title="لا توجد فئات بعد" sub="أضف أول فئة لتتمكن من إضافة المنتجات" /></div>}
+      <div className="grid xl:grid-cols-2 gap-3">
         {categories.map((c) => {
           const Icon = ICONS[c.icon] || Gem;
           const count = products.filter((p) => p.categoryId === c.id).length;
           return (
             <div key={c.id} className="kz-card p-4 flex items-center gap-3">
-              <span className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ background: c.color }}>
-                <Icon size={17} color="#fff" />
-              </span>
+              <span className="kz-tile !rounded-xl w-11 h-11 flex items-center justify-center flex-shrink-0" style={{ background: c.color }}><Icon size={18} /></span>
               {renaming === c.id ? (
-                <input autoFocus maxLength={60} value={renameValue} onChange={(e) => setRenameValue(e.target.value)} className="kz-input flex-1 rounded-lg px-3 py-1.5 text-sm kz-focus" />
+                <form onSubmit={rename} className="flex-1 min-w-0 flex items-center gap-1">
+                  <input autoFocus aria-label="الاسم الجديد" maxLength={60} value={renameValue} onChange={(e) => setRenameValue(e.target.value)} className="kz-input flex-1 min-w-0 rounded-lg px-3 py-2 text-sm kz-focus" />
+                  <button type="submit" className={iconButton} aria-label="حفظ الاسم"><Check size={16} /></button>
+                </form>
               ) : (
-                <span className="flex-1 font-bold text-sm">{c.name}</span>
+                <>
+                  <span className="flex-1 min-w-0"><span className="block font-bold text-sm truncate">{c.name}</span><span className="text-xs kz-soft">{productCountLabel(count)}</span></span>
+                  <button onClick={() => { setRenaming(c.id); setRenameValue(c.name); }} className={iconButton} aria-label={`تعديل ${c.name}`}><Pencil size={15} /></button>
+                </>
               )}
-              <span className="text-xs kz-soft">{count} منتج</span>
-              {renaming === c.id ? (
-                <button onClick={() => { if (renameValue.trim()) onRename(c.id, renameValue.trim()); setRenaming(null); }} className="p-2 rounded-lg hover:bg-black/5 kz-focus"><Check size={15} /></button>
-              ) : (
-                <button onClick={() => { setRenaming(c.id); setRenameValue(c.name); }} className="p-2 rounded-lg hover:bg-black/5 kz-focus"><Pencil size={15} /></button>
-              )}
-              <button
-                onClick={() => onDelete(c.id)}
-                aria-label="حذف"
-                className="p-2 rounded-lg hover:bg-black/5 kz-focus" style={{ color: "var(--rust)" }}
-              >
-                <Trash2 size={15} />
-              </button>
+              <button onClick={() => onDelete(c.id)} className={`${iconButton} kz-rust-text`} aria-label={`حذف ${c.name}`}><Trash2 size={15} /></button>
             </div>
           );
         })}
@@ -1473,11 +1908,11 @@ function AdminOrders({ adminApi, notifyError }) {
 
   return (
     <div>
-      <h2 className="kz-display font-extrabold text-xl mb-5">الطلبات</h2>
-      <div className="flex flex-wrap gap-2 mb-4">
-        <button onClick={() => chooseStatus("")} className={`kz-chip px-4 py-1.5 rounded-full text-sm kz-focus ${status === "" ? "active" : ""}`}>الكل</button>
+      <h2 className="kz-display font-extrabold text-2xl mb-6">الطلبات</h2>
+      <div className="flex gap-2 mb-4 overflow-x-auto kz-no-scrollbar -mx-4 px-4 py-1 sm:mx-0 sm:px-0 sm:flex-wrap">
+        <button onClick={() => chooseStatus("")} aria-pressed={status === ""} className={`kz-chip px-4 py-2 rounded-full text-sm whitespace-nowrap kz-focus ${status === "" ? "active" : ""}`}>الكل</button>
         {ORDER_STATUSES.map((s) => (
-          <button key={s.key} onClick={() => chooseStatus(s.key)} className={`kz-chip px-4 py-1.5 rounded-full text-sm kz-focus ${status === s.key ? "active" : ""}`}>{s.label}</button>
+          <button key={s.key} onClick={() => chooseStatus(s.key)} aria-pressed={status === s.key} className={`kz-chip px-4 py-2 rounded-full text-sm whitespace-nowrap kz-focus ${status === s.key ? "active" : ""}`}>{s.label}</button>
         ))}
       </div>
       <div className="flex flex-wrap items-center gap-3 mb-5 text-sm">
@@ -1494,9 +1929,9 @@ function AdminOrders({ adminApi, notifyError }) {
       </div>
 
       {rangeInvalid ? (
-        <p className="text-sm" style={{ color: "var(--rust)" }}>تاريخ البداية يجب أن يسبق تاريخ النهاية.</p>
+        <p className="text-sm kz-rust-text">تاريخ البداية يجب أن يسبق تاريخ النهاية.</p>
       ) : state.loading ? (
-        <LoadingBlock />
+        <ListSkeleton />
       ) : state.error ? (
         <LoadError message={errorMessage(state.error)} onRetry={() => setReloads((n) => n + 1)} />
       ) : state.orders.length === 0 ? (
@@ -1508,30 +1943,30 @@ function AdminOrders({ adminApi, notifyError }) {
               const next = ORDER_STATUSES.find((s) => s.key === o.status)?.next || [];
               return (
                 <div key={o.id} className="kz-card overflow-hidden">
-                  <button onClick={() => setExpanded(expanded === o.id ? null : o.id)} className="w-full flex flex-wrap items-center gap-3 justify-between p-4 text-right kz-focus">
+                  <button onClick={() => setExpanded(expanded === o.id ? null : o.id)} aria-expanded={expanded === o.id} className="w-full flex flex-wrap items-center gap-3 justify-between px-5 py-4 text-right kz-hover kz-focus">
                     <div className="flex flex-wrap items-center gap-3">
                       <span className="font-bold kz-display">{o.id}</span>
                       <span className="text-sm kz-soft">{o.customer.name}</span>
                       <span className="text-xs kz-soft">{formatDateTime(o.createdAt)}</span>
                     </div>
                     <div className="flex items-center gap-3">
-                      <span className="text-sm font-bold kz-primary-text">{formatPrice(o.total)}</span>
+                      <span className="text-sm font-bold">{formatPrice(o.total)}</span>
                       <StatusPill status={o.status} />
                       <ChevronDown size={16} className={`transition-transform ${expanded === o.id ? "rotate-180" : ""}`} />
                     </div>
                   </button>
                   {expanded === o.id && (
-                    <div className="border-t kz-line p-4 grid sm:grid-cols-2 gap-5">
+                    <div className="kz-surface-2 kz-fade-in border-t kz-line p-5 grid sm:grid-cols-2 gap-6">
                       <div>
-                        <p className="text-xs kz-soft mb-1">بيانات العميل</p>
+                        <p className="text-xs font-bold kz-gold-text mb-2">بيانات العميل</p>
                         <p className="text-sm font-bold">{o.customer.name}</p>
-                        <p className="text-sm kz-soft" dir="ltr">{o.customer.phone}</p>
+                        <p className="text-sm"><a href={`tel:${o.customer.phone}`} dir="ltr" className="kz-primary-text font-medium rounded">{o.customer.phone}</a></p>
                         <p className="text-sm kz-soft">{o.customer.governorate} — {o.customer.address}</p>
                         {o.customer.notes && <p className="text-xs kz-soft mt-1">ملاحظات: {o.customer.notes}</p>}
                         {next.length > 0 && (
                           <div className="mt-3">
                             <label htmlFor={`status-${o.id}`} className="text-xs font-bold kz-display block mb-1">تغيير الحالة</label>
-                            <select id={`status-${o.id}`} value="" disabled={saving === o.id} onChange={(e) => changeStatus(o, e.target.value)} className="kz-input rounded-lg px-3 py-2 text-sm kz-focus disabled:opacity-50">
+                            <select id={`status-${o.id}`} value="" disabled={saving === o.id} onChange={(e) => changeStatus(o, e.target.value)} className="kz-input rounded-lg px-3 py-2.5 text-sm kz-focus">
                               <option value="" disabled>{saving === o.id ? "جارٍ الحفظ..." : "اختر الحالة التالية"}</option>
                               {ORDER_STATUSES.filter((s) => next.includes(s.key)).map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}
                             </select>
@@ -1539,7 +1974,7 @@ function AdminOrders({ adminApi, notifyError }) {
                         )}
                       </div>
                       <div>
-                        <p className="text-xs kz-soft mb-2">المنتجات</p>
+                        <p className="text-xs font-bold kz-gold-text mb-2">المنتجات</p>
                         <div className="flex flex-col gap-2">
                           {o.items.map((it, i) => (
                             <div key={i} className="flex items-center justify-between gap-3 text-sm">
@@ -1576,34 +2011,37 @@ function AdminDashboard({ products, categories, adminApi, notifyError, onExit, o
     { key: "categories", label: "الفئات", icon: LayoutGrid },
     { key: "orders", label: "الطلبات", icon: ClipboardList },
   ];
+  const secondary = "kz-hover kz-focus flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold whitespace-nowrap";
   return (
-    <div className="min-h-screen kz-bg">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 flex flex-col lg:flex-row gap-6">
-        <aside className="lg:w-56 flex-shrink-0">
-          <div className="flex items-center gap-2 mb-6">
-            <Logo />
+    <div className="min-h-screen kz-bg lg:flex">
+      <aside className="kz-header backdrop-blur-md sticky top-0 z-30 lg:h-screen lg:w-64 flex-shrink-0 lg:border-b-0 lg:border-l kz-line flex flex-col">
+        <div className="flex items-center justify-between px-4 lg:px-6 h-16 lg:h-24">
+          <Logo size={40} />
+          <div className="flex items-center lg:hidden">
+            <ThemeToggle />
+            <button onClick={onExit} className="p-2.5 rounded-full kz-hover kz-focus" aria-label="الذهاب للمتجر"><ShoppingBag size={19} /></button>
+            <button onClick={onSignOut} className="p-2.5 rounded-full kz-hover kz-focus kz-rust-text" aria-label="تسجيل الخروج"><LogOut size={19} /></button>
           </div>
-          <nav className="flex lg:flex-col gap-1 overflow-x-auto kz-scrollbar">
-            {tabs.map((t) => (
-              <button key={t.key} onClick={() => setTab(t.key)} className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold whitespace-nowrap kz-focus ${tab === t.key ? "kz-primary-bg" : "hover:bg-black/5"}`} style={tab === t.key ? { color: "#F7F2E6" } : {}}>
-                <t.icon size={16} /> {t.label}
-              </button>
-            ))}
-            <button onClick={onExit} className="flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold whitespace-nowrap hover:bg-black/5 mt-0 lg:mt-4 kz-focus">
-              <ArrowLeft size={16} className="rotate-180" /> الذهاب للمتجر
+        </div>
+        <nav className="flex lg:flex-col gap-1 overflow-x-auto kz-no-scrollbar px-3 lg:px-4 pb-3 lg:pb-0" aria-label="لوحة التحكم">
+          {tabs.map((t) => (
+            <button key={t.key} onClick={() => setTab(t.key)} aria-current={tab === t.key ? "page" : undefined} className={`flex items-center gap-2.5 px-4 py-2.5 lg:py-3 rounded-xl text-sm font-bold whitespace-nowrap kz-focus ${tab === t.key ? "kz-primary-bg" : "kz-hover kz-soft"}`}>
+              <t.icon size={17} /> {t.label}
             </button>
-            <button onClick={onSignOut} className="flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold whitespace-nowrap hover:bg-black/5 kz-focus" style={{ color: "var(--rust)" }}>
-              <LogOut size={16} /> تسجيل الخروج
-            </button>
-          </nav>
-        </aside>
-        <main className="flex-1 kz-fade-in">
-          {tab === "overview" && <AdminOverview adminApi={adminApi} />}
-          {tab === "products" && <AdminProducts products={products} categories={categories} adminApi={adminApi} onSave={onSaveProduct} onDelete={onDeleteProduct} />}
-          {tab === "categories" && <AdminCategories categories={categories} products={products} onAdd={onAddCategory} onRename={onRenameCategory} onDelete={onDeleteCategory} />}
-          {tab === "orders" && <AdminOrders adminApi={adminApi} notifyError={notifyError} />}
-        </main>
-      </div>
+          ))}
+        </nav>
+        <div className="hidden lg:flex flex-col gap-1 mt-auto p-4 border-t kz-line">
+          <ThemeToggle labelled />
+          <button onClick={onExit} className={secondary}><ShoppingBag size={16} /> الذهاب للمتجر</button>
+          <button onClick={onSignOut} className={`${secondary} kz-rust-text`}><LogOut size={16} /> تسجيل الخروج</button>
+        </div>
+      </aside>
+      <main key={tab} className="flex-1 min-w-0 kz-fade-in px-4 sm:px-8 py-6 lg:py-9 max-w-6xl">
+        {tab === "overview" && <AdminOverview adminApi={adminApi} />}
+        {tab === "products" && <AdminProducts products={products} categories={categories} adminApi={adminApi} onSave={onSaveProduct} onDelete={onDeleteProduct} />}
+        {tab === "categories" && <AdminCategories categories={categories} products={products} onAdd={onAddCategory} onRename={onRenameCategory} onDelete={onDeleteCategory} />}
+        {tab === "orders" && <AdminOrders adminApi={adminApi} notifyError={notifyError} />}
+      </main>
     </div>
   );
 }
@@ -1629,47 +2067,38 @@ function AdminLoginPage({ notice, onSuccess, onBackToStore }) {
   };
 
   return (
-    <div className="min-h-screen kz-bg flex items-center justify-center px-4">
+    <div className="min-h-screen kz-hero flex items-center justify-center px-4 py-10">
+      <div className="absolute top-4 left-4"><ThemeToggle /></div>
       <div className="w-full max-w-sm kz-fade-in">
         <div className="flex justify-center mb-6">
-          <Logo showWordmark={false} size={64} />
+          <Logo showWordmark={false} size={72} />
         </div>
-        <div className="kz-card p-7">
-          <div className="flex flex-col items-center text-center mb-6">
-            <span className="w-11 h-11 rounded-full flex items-center justify-center mb-3" style={{ background: "var(--primary-tint)" }}>
-              <Lock size={18} className="kz-primary-text" />
-            </span>
-            <h1 className="kz-display font-extrabold text-lg">دخول لوحة التحكم</h1>
-            <p className="text-xs kz-soft mt-1">هذه المنطقة مخصصة لصاحب المتجر فقط</p>
+        <div className="kz-card p-7 sm:p-8" style={{ boxShadow: "var(--shadow-lg)" }}>
+          <div className="text-center mb-7">
+            <h1 className="kz-display font-extrabold text-xl flex items-center justify-center gap-2"><Lock size={17} className="kz-gold-text" /> دخول لوحة التحكم</h1>
+            <p className="text-xs kz-soft mt-2">هذه المنطقة مخصصة لصاحب المتجر فقط</p>
           </div>
 
           {notice && !err && (
-            <p role="status" className="text-sm rounded-xl px-4 py-3 mb-4" style={{ background: "var(--primary-tint)" }}>{notice}</p>
+            <p role="status" className="text-sm rounded-xl px-4 py-3 mb-5 leading-6" style={{ background: "var(--gold-tint)" }}>{notice}</p>
           )}
 
-          <form onSubmit={submit}>
-            <label htmlFor="admin-username" className="text-sm font-bold kz-display block mb-1.5">اسم المستخدم</label>
-            <input
-              id="admin-username" autoFocus autoComplete="username" dir="ltr"
-              value={username}
-              onChange={(e) => { setUsername(e.target.value); setErr(""); }}
-              className="kz-input w-full rounded-xl px-4 py-2.5 text-sm mb-4 kz-focus"
-            />
-            <label htmlFor="admin-password" className="text-sm font-bold kz-display block mb-1.5">كلمة المرور</label>
-            <input
-              id="admin-password" type="password" autoComplete="current-password" dir="ltr"
-              value={pass}
-              onChange={(e) => { setPass(e.target.value); setErr(""); }}
-              className="kz-input w-full rounded-xl px-4 py-2.5 text-sm mb-2 kz-focus"
-            />
-            {err && <p role="alert" className="text-xs mb-2" style={{ color: "var(--rust)" }}>{err}</p>}
-
-            <button type="submit" disabled={busy} className="w-full mt-3 py-3 rounded-full kz-btn-primary kz-focus disabled:opacity-60 flex items-center justify-center gap-2">
+          <form onSubmit={submit} className="flex flex-col gap-4">
+            <div>
+              <label htmlFor="admin-username" className="text-sm font-bold kz-display block mb-1.5">اسم المستخدم</label>
+              <input id="admin-username" autoFocus autoComplete="username" dir="ltr" value={username} onChange={(e) => { setUsername(e.target.value); setErr(""); }} className={INPUT} />
+            </div>
+            <div>
+              <label htmlFor="admin-password" className="text-sm font-bold kz-display block mb-1.5">كلمة المرور</label>
+              <input id="admin-password" type="password" autoComplete="current-password" dir="ltr" value={pass} onChange={(e) => { setPass(e.target.value); setErr(""); }} className={INPUT} />
+            </div>
+            {err && <p role="alert" className="text-xs kz-rust-text">{err}</p>}
+            <button type="submit" disabled={busy} className="w-full mt-2 py-3.5 rounded-full kz-btn-primary kz-focus flex items-center justify-center gap-2">
               {busy && <Spinner />} دخول
             </button>
           </form>
         </div>
-        <button onClick={onBackToStore} className="w-full text-center text-xs kz-soft hover:kz-primary-text mt-5 kz-focus rounded">
+        <button onClick={onBackToStore} className="w-full text-center text-sm kz-soft kz-link mt-6 kz-focus rounded">
           العودة للمتجر
         </button>
       </div>
@@ -1680,11 +2109,22 @@ function AdminLoginPage({ notice, onSuccess, onBackToStore }) {
 /* ---------------------------------------------------------------
    APP ROOT
 --------------------------------------------------------------- */
+function Root({ themeContext, children }) {
+  return (
+    <ThemeContext.Provider value={themeContext}>
+      <div className="kz-root" data-theme={themeContext.theme}>
+        <style>{THEME}</style>
+        {children}
+      </div>
+    </ThemeContext.Provider>
+  );
+}
+
 export default function KunuzApp() {
   const [categories, setCategories] = useState([]);
   const [products, setProducts] = useState([]);
   const [catalog, setCatalog] = useState({ loading: true, error: null });
-  const [cart, setCart] = useState([]);
+  const [cart, setCart] = useState(loadCart);
   const [placing, setPlacing] = useState(false);
 
   const [session, setSession] = useState(loadSession);
@@ -1701,6 +2141,9 @@ export default function KunuzApp() {
   const [cartOpen, setCartOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [toasts, setToasts] = useState([]);
+  const [focusSearch, setFocusSearch] = useState(false);
+  const onSearchFocused = useCallback(() => setFocusSearch(false), []);
+  const themeContext = useTheme();
 
   function setView_(v, catId) {
     if (catId !== undefined) setCategoryFilter(catId);
@@ -1788,12 +2231,31 @@ export default function KunuzApp() {
   const openProduct = (id) => { setSelectedProductId(id); setView_("product"); };
 
   // One key per checkout: a double-click or a retry repeats the same order instead of placing a second one.
-  const checkoutKey = useRef(null);
+  // It is stored with the cart, so refreshing after a lost reply still retries the same order.
+  const checkoutKey = useRef(readStored(CHECKOUT_KEY));
   const placingRef = useRef(false);
+
+  const setCheckoutKey = (key) => {
+    checkoutKey.current = key;
+    writeStored(CHECKOUT_KEY, key);
+  };
+
+  useEffect(() => { writeStored(CART_KEY, cart.length > 0 ? JSON.stringify(cart) : null); }, [cart]);
+
+  // Another tab changed the cart or placed the order; show the same thing here.
+  useEffect(() => {
+    const onStorage = (e) => {
+      if (placingRef.current) return;
+      if (e.key === CART_KEY) setCart(loadCart());
+      if (e.key === CHECKOUT_KEY) checkoutKey.current = e.newValue;
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, []);
 
   const changeCart = (update) => {
     if (placingRef.current) return; // the order being sent must match what is on screen
-    checkoutKey.current = null;     // a different cart is a different order
+    setCheckoutKey(null);           // a different cart is a different order
     setCart(update);
   };
 
@@ -1831,8 +2293,10 @@ export default function KunuzApp() {
   // Show today's name and price even if the item was added before they changed.
   const pricedCart = useMemo(() => cart.map((it) => {
     const product = products.find((p) => p.id === it.productId);
-    return product ? { ...it, name: product.name, price: product.price, image: productImage(product) } : it;
-  }), [cart, products]);
+    return product
+      ? { ...it, name: product.name, price: product.price, image: productImage(product), unavailable: !product.inStock }
+      : { ...it, unavailable: !catalog.loading && !catalog.error };
+  }), [cart, products, catalog]);
   const cartTotal = pricedCart.reduce((s, it) => s + it.price * it.qty, 0);
   const cartCount = cart.reduce((s, it) => s + it.qty, 0);
 
@@ -1840,7 +2304,7 @@ export default function KunuzApp() {
     if (placingRef.current) return;
     placingRef.current = true;
     setPlacing(true);
-    checkoutKey.current ??= newIdempotencyKey();
+    if (!checkoutKey.current) setCheckoutKey(newIdempotencyKey());
     try {
       const order = await api("/orders", {
         method: "POST",
@@ -1853,13 +2317,13 @@ export default function KunuzApp() {
           items: cart.map(({ productId, qty, variantChoice }) => ({ productId, qty, variantChoice })),
         },
       });
-      checkoutKey.current = null;
+      setCheckoutKey(null);
       setCart([]);
       setLastOrder(order);
       setView_("order-success");
     } catch (error) {
       // An earlier attempt did get through, with other details. The next press is a deliberate new order.
-      if (error.code === "IDEMPOTENCY_KEY_REUSED") checkoutKey.current = null;
+      if (error.code === "IDEMPOTENCY_KEY_REUSED") setCheckoutKey(null);
       if (["PRODUCT_NOT_FOUND", "OUT_OF_STOCK", "INVALID_VARIANT"].includes(error.code)) loadCatalog({ quiet: true });
       notifyError(error);
     } finally {
@@ -1915,26 +2379,25 @@ export default function KunuzApp() {
 
   const selectedProduct = products.find((p) => p.id === selectedProductId);
   const catalogView = ["home", "products", "product"].includes(view);
-  const catalogReady = !catalog.loading && !catalog.error;
+  const { loading } = catalog;
+  const catalogOk = !catalog.error;
 
   if (view === "admin-login") {
     return (
-      <div className="kz-root">
-        <style>{THEME}</style>
+      <Root themeContext={themeContext}>
         <AdminLoginPage
           notice={loginNotice}
           onSuccess={signIn}
           onBackToStore={() => { setLoginNotice(""); setView_("home"); }}
         />
         <Toasts toasts={toasts} />
-      </div>
+      </Root>
     );
   }
 
   if (view === "admin" && adminAuthed) {
     return (
-      <div className="kz-root">
-        <style>{THEME}</style>
+      <Root themeContext={themeContext}>
         <AdminDashboard
           products={products} categories={categories}
           adminApi={adminApi} notifyError={notifyError}
@@ -1943,34 +2406,46 @@ export default function KunuzApp() {
           onAddCategory={addCategory} onRenameCategory={renameCategory} onDeleteCategory={deleteCategory}
         />
         <Toasts toasts={toasts} />
-      </div>
+      </Root>
     );
   }
 
   return (
-    <div className="kz-root">
-      <style>{THEME}</style>
-      <Header view={view} setView={setView_} cartCount={cartCount} onOpenCart={() => setCartOpen(true)} mobileOpen={mobileOpen} setMobileOpen={setMobileOpen} />
+    <Root themeContext={themeContext}>
+      <Header
+        view={view} setView={setView_} cartCount={cartCount} onOpenCart={() => setCartOpen(true)}
+        onSearch={() => { setFocusSearch(true); setView_("products"); }}
+        mobileOpen={mobileOpen} setMobileOpen={setMobileOpen}
+      />
 
-      {catalogView && catalog.loading && <LoadingBlock />}
-      {catalogView && catalog.error && <LoadError message={errorMessage(catalog.error)} onRetry={() => loadCatalog()} />}
-      {view === "home" && catalogReady && (
-        <Home categories={categories} products={products} setView={setView_} onOpenProduct={openProduct} onQuickOrder={quickOrderFromCard} />
-      )}
-      {view === "products" && catalogReady && (
-        <ProductsView categories={categories} products={products} initialCategory={categoryFilter} onOpenProduct={openProduct} onQuickOrder={quickOrderFromCard} />
-      )}
-      {view === "product" && catalogReady && !selectedProduct && (
-        <EmptyState icon={Package} title="هذا المنتج لم يعد متاحًا" sub="تصفّح باقي المنتجات من صفحة المنتجات" />
-      )}
-      {view === "product" && catalogReady && selectedProduct && (
-        <ProductDetail product={selectedProduct} categories={categories} setView={setView_} onAddToCart={addToCart} onOrderNow={orderNow} />
-      )}
-      {view === "checkout" && (
-        <CheckoutView placing={placing} cart={pricedCart} total={cartTotal} updateQty={updateCartQty} removeItem={removeCartItem} setView={setView_} placeOrder={placeOrder} />
-      )}
-      {view === "order-success" && <OrderSuccess order={lastOrder} setView={setView_} />}
-      {view === "contact" && <ContactView />}
+      <main className="min-h-[60vh]">
+        {catalogView && catalog.error && <LoadError message={errorMessage(catalog.error)} onRetry={() => loadCatalog()} />}
+        {view === "home" && catalogOk && (
+          <Home loading={loading} categories={categories} products={products} setView={setView_} onOpenProduct={openProduct} onQuickOrder={quickOrderFromCard} />
+        )}
+        {view === "products" && catalogOk && (
+          <ProductsView
+            loading={loading} categories={categories} products={products} initialCategory={categoryFilter}
+            focusSearch={focusSearch} onSearchFocused={onSearchFocused}
+            onOpenProduct={openProduct} onQuickOrder={quickOrderFromCard}
+          />
+        )}
+        {view === "product" && catalogOk && loading && <ProductDetailSkeleton />}
+        {view === "product" && catalogOk && !loading && !selectedProduct && (
+          <EmptyState icon={Package} title="هذا المنتج لم يعد متاحًا" sub="تصفّح باقي المنتجات من صفحة المنتجات" />
+        )}
+        {view === "product" && catalogOk && !loading && selectedProduct && (
+          <ProductDetail
+            product={selectedProduct} products={products} categories={categories} setView={setView_}
+            onAddToCart={addToCart} onOrderNow={orderNow} onOpenProduct={openProduct} onQuickOrder={quickOrderFromCard}
+          />
+        )}
+        {view === "checkout" && (
+          <CheckoutView placing={placing} cart={pricedCart} total={cartTotal} updateQty={updateCartQty} removeItem={removeCartItem} setView={setView_} placeOrder={placeOrder} />
+        )}
+        {view === "order-success" && <OrderSuccess order={lastOrder} setView={setView_} />}
+        {view === "contact" && <ContactView />}
+      </main>
 
       <Footer categories={categories} setView={setView_} />
 
@@ -1981,15 +2456,15 @@ export default function KunuzApp() {
       />
 
       <a
-        href={`https://wa.me/${STORE_WHATSAPP}?text=${encodeURIComponent("مرحبًا كنوز، أريد الاستفسار عن منتجاتكم")}`}
-        target="_blank" rel="noreferrer"
-        className="fixed bottom-6 left-6 z-40 w-14 h-14 rounded-full flex items-center justify-center shadow-lg kz-btn-whatsapp kz-focus"
+        href={whatsappLink(WHATSAPP_GREETING)} target="_blank" rel="noreferrer"
+        className="fixed bottom-6 left-4 sm:left-6 z-30 w-14 h-14 rounded-full flex items-center justify-center kz-btn-whatsapp"
+        style={{ boxShadow: "var(--shadow-lg)" }}
         aria-label="تواصل عبر واتساب"
       >
         <MessageCircle size={24} />
       </a>
 
       <Toasts toasts={toasts} />
-    </div>
+    </Root>
   );
 }
